@@ -35,3 +35,21 @@ resource "google_project" "this" {
     firebase = "enabled"
   }
 }
+
+resource "google_project_service" "base" {
+  provider = google.no_user_project_override
+  for_each = toset([
+    "cloudbilling.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+    "firebase.googleapis.com",
+    "serviceusage.googleapis.com",
+  ])
+  project            = google_project.this.project_id
+  service            = each.key
+  disable_on_destroy = false
+}
+
+resource "google_firebase_project" "this" {
+  project    = google_project.this.project_id
+  depends_on = [google_project_service.base]
+}
