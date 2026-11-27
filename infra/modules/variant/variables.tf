@@ -20,3 +20,8 @@ variable "folder_id" {
 variable "billing_account" {
   type = string
 }
+
+variable "region" {
+  description = "Location of Firestore, the default bucket and secrets. Firestore's cannot be changed later."
+  type        = string
+}
