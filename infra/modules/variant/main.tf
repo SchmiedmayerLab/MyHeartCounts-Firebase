@@ -23,6 +23,29 @@ provider "google" {
   user_project_override = false
 }
 
+locals {
+  apis = [
+    "artifactregistry.googleapis.com",
+    "cloudbuild.googleapis.com",
+    "cloudfunctions.googleapis.com",
+    "cloudscheduler.googleapis.com",
+    "compute.googleapis.com",
+    "eventarc.googleapis.com",
+    "fcm.googleapis.com",
+    "fcmregistrations.googleapis.com",
+    "firebaseinstallations.googleapis.com",
+    "firebaserules.googleapis.com",
+    "firebasestorage.googleapis.com",
+    "firestore.googleapis.com",
+    "iam.googleapis.com",
+    "identitytoolkit.googleapis.com",
+    "pubsub.googleapis.com",
+    "run.googleapis.com",
+    "secretmanager.googleapis.com",
+    "storage.googleapis.com",
+  ]
+}
+
 resource "google_project" "this" {
   provider        = google.no_user_project_override
   project_id      = var.project_id
@@ -52,4 +75,11 @@ resource "google_project_service" "base" {
 resource "google_firebase_project" "this" {
   project    = google_project.this.project_id
   depends_on = [google_project_service.base]
+}
+
+resource "google_project_service" "apis" {
+  for_each           = toset(local.apis)
+  project            = google_firebase_project.this.project
+  service            = each.key
+  disable_on_destroy = false
 }
