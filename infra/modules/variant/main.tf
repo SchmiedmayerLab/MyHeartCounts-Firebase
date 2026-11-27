@@ -22,3 +22,16 @@ provider "google" {
   alias                 = "no_user_project_override"
   user_project_override = false
 }
+
+resource "google_project" "this" {
+  provider        = google.no_user_project_override
+  project_id      = var.project_id
+  name            = var.project_id
+  org_id          = var.org_id
+  folder_id       = var.folder_id
+  billing_account = var.billing_account
+  deletion_policy = "PREVENT"
+  labels = {
+    firebase = "enabled"
+  }
+}
