@@ -92,3 +92,9 @@ resource "google_firestore_database" "default" {
   delete_protection_state = "DELETE_PROTECTION_ENABLED"
   depends_on              = [google_project_service.apis]
 }
+
+resource "google_firebase_storage_default_bucket" "this" {
+  project    = google_firebase_project.this.project
+  location   = var.region
+  depends_on = [google_project_service.apis]
+}
