@@ -116,3 +116,15 @@ resource "google_identity_platform_config" "this" {
 
   depends_on = [google_project_service.apis]
 }
+
+resource "google_firebase_apple_app" "this" {
+  project      = google_firebase_project.this.project
+  display_name = "My Heart Counts"
+  bundle_id    = "edu.stanford.MyHeartCounts"
+}
+
+data "google_firebase_apple_app_config" "this" {
+  project    = google_firebase_project.this.project
+  app_id     = google_firebase_apple_app.this.app_id
+  depends_on = [google_firebase_storage_default_bucket.this]
+}
