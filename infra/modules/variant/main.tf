@@ -44,6 +44,31 @@ locals {
     "secretmanager.googleapis.com",
     "storage.googleapis.com",
   ]
+
+  # Runtime account ids are hardcoded in functions/src/functions/helpers.ts.
+  service_account_roles = {
+    cloudfunctionsserviceaccount = [
+      "roles/datastore.user",
+      "roles/eventarc.eventReceiver",
+      "roles/firebaseauth.admin",
+      "roles/firebasecloudmessaging.admin",
+      "roles/run.invoker",
+      "roles/secretmanager.secretAccessor",
+      "roles/storage.objectAdmin",
+    ]
+    limited-cloudfunction-sa = [
+      "roles/datastore.user",
+      "roles/firebaseauth.admin",
+    ]
+    firebase-deployer = [
+      "roles/cloudfunctions.admin",
+      "roles/cloudscheduler.admin",
+      "roles/firebase.admin",
+      "roles/run.admin",
+      "roles/secretmanager.admin",
+      "roles/storage.objectAdmin",
+    ]
+  }
 }
 
 resource "google_project" "this" {
@@ -127,4 +152,22 @@ data "google_firebase_apple_app_config" "this" {
   project    = google_firebase_project.this.project
   app_id     = google_firebase_apple_app.this.app_id
   depends_on = [google_firebase_storage_default_bucket.this]
+}
+
+resource "google_service_account" "this" {
+  for_each   = local.service_account_roles
+  project    = google_project.this.project_id
+  account_id = each.key
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_project_iam_member" "service_accounts" {
+  for_each = merge([
+    for account, roles in local.service_account_roles : {
+      for role in roles : "${account} ${role}" => { account = account, role = role }
+    }
+  ]...)
+  project = google_project.this.project_id
+  role    = each.value.role
+  member  = google_service_account.this[each.value.account].member
 }
