@@ -98,3 +98,21 @@ resource "google_firebase_storage_default_bucket" "this" {
   location   = var.region
   depends_on = [google_project_service.apis]
 }
+
+resource "google_identity_platform_config" "this" {
+  project = google_firebase_project.this.project
+
+  sign_in {
+    email {
+      enabled           = true
+      password_required = true
+    }
+  }
+
+  # firebase deploy registers the beforeUserCreated and beforeUserSignedIn triggers.
+  lifecycle {
+    ignore_changes = [blocking_functions]
+  }
+
+  depends_on = [google_project_service.apis]
+}
