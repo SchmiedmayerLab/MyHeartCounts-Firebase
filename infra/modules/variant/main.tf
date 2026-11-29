@@ -191,6 +191,14 @@ resource "google_service_account_iam_member" "deployer_act_as" {
   member             = google_service_account.this["firebase-deployer"].member
 }
 
+# Functions builds run as the default compute account, which orgs without automatic Editor grants leave unprivileged.
+resource "google_project_iam_member" "functions_build" {
+  project    = google_project.this.project_id
+  role       = "roles/cloudbuild.builds.builder"
+  member     = "serviceAccount:${google_project.this.number}-compute@developer.gserviceaccount.com"
+  depends_on = [google_project_service.apis]
+}
+
 resource "google_secret_manager_secret" "this" {
   for_each  = toset(local.secrets)
   project   = google_project.this.project_id
