@@ -69,6 +69,18 @@ locals {
       "roles/storage.objectAdmin",
     ]
   }
+
+  # Names from functions/src/env.ts; values are set outside OpenTofu so they never enter state.
+  secrets = [
+    "FEEDBACK_COORDINATOR_EMAIL",
+    "FEEDBACK_SENDER_EMAIL",
+    "LLM_API_BASE_URL",
+    "LLM_API_KEY",
+    "SMTP_HOST",
+    "SMTP_PASSWORD",
+    "SMTP_PORT",
+    "SMTP_USERNAME",
+  ]
 }
 
 resource "google_project" "this" {
@@ -177,4 +189,20 @@ resource "google_service_account_iam_member" "deployer_act_as" {
   service_account_id = google_service_account.this[each.key].name
   role               = "roles/iam.serviceAccountUser"
   member             = google_service_account.this["firebase-deployer"].member
+}
+
+resource "google_secret_manager_secret" "this" {
+  for_each  = toset(local.secrets)
+  project   = google_project.this.project_id
+  secret_id = each.key
+
+  replication {
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
+  }
+
+  depends_on = [google_project_service.apis]
 }
