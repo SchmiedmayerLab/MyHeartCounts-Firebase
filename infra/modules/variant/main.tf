@@ -171,3 +171,10 @@ resource "google_project_iam_member" "service_accounts" {
   role    = each.value.role
   member  = google_service_account.this[each.value.account].member
 }
+
+resource "google_service_account_iam_member" "deployer_act_as" {
+  for_each           = toset(["cloudfunctionsserviceaccount", "limited-cloudfunction-sa"])
+  service_account_id = google_service_account.this[each.key].name
+  role               = "roles/iam.serviceAccountUser"
+  member             = google_service_account.this["firebase-deployer"].member
+}
