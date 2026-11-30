@@ -7,11 +7,10 @@ import { getEslintNodeConfig } from '@schmiedmayerlab/grove-configurations'
 
 export default [
   ...getEslintNodeConfig({ tsconfigRootDir: import.meta.dirname }),
-  { ignores: ['lib/**/*', 'node_modules/**/*'] },
   {
     rules: {
-      // NodeNext module resolution needs the .js suffix on relative imports.
-      'import-x/extensions': ['error', 'ignorePackages', { ts: 'never', js: 'always' }],
+      // Node runs the tsc output as ESM, so relative imports need the .js suffix.
+      'import-x/extensions': ['error', 'ignorePackages', { js: 'always' }],
       // Pre-existing violations; re-enable rule by rule in follow-ups.
       '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
       'sonarjs/assertions-in-tests': 'off',
@@ -21,7 +20,7 @@ export default [
       'sonarjs/no-nested-conditional': 'off',
       'sonarjs/no-redundant-assignments': 'off',
       'sonarjs/no-redundant-optional': 'off',
-      'sonarjs/no-unused-vars': 'off',
+      'sonarjs/no-unused-vars': 'off', // duplicates @typescript-eslint/no-unused-vars, stays off
       'sonarjs/prefer-specific-assertions': 'off',
       'sonarjs/pseudo-random': 'off',
       'sonarjs/redundant-type-aliases': 'off',
