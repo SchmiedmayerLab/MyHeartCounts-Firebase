@@ -116,7 +116,7 @@ The backend and study definitions repos use the GitHub environment `production` 
 
 ### MyHeartCounts-iOS
 
-- `MyHeartCounts/SharedContext/StudyVariant.swift`: add a case. It defines the variant's region (used for locale) and news path. Website and privacy URLs live in `MyHeartCounts+Website.swift`.
+- `MyHeartCounts/SharedContext/StudyVariant.swift`: add a case. It defines the variant's region (used for locale) and news path. Website and privacy URLs live in `MyHeartCounts/MyHeartCounts+Website.swift`.
 - `MyHeartCounts/Supporting Files/GoogleService-Info.plist`: one entry per project. The committed file is a placeholder. Add an entry with the new project's config, making sure `STORAGE_BUCKET` is `<project>.firebasestorage.app`. Then update the `GOOGLE_SERVICE_INFO_PLIST_BASE64` secret in each GitHub environment. **Region-keyed today:** the keys are `US` and `UK`.
 - `MyHeartCounts/Modules/DeferredConfigLoading.swift`: map the variant to its plist entry in `_firebaseOptions(for:)`. **Region-keyed today:** it maps a region via `FirebaseConfigSelector.region`.
 - `MyHeartCounts/Onboarding/EligibilityScreening.swift`: decide which variant a participant enrolls in. **Region-keyed today:** it uses `enabledRegions` and `comingSoonRegions`, and `imperial` loads with `backendRegion: .unitedStates`.
