@@ -1,0 +1,94 @@
+<!--
+
+This source file is part of the My Heart Counts Firebase open-source project
+
+SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
+
+SPDX-License-Identifier: MIT
+
+-->
+
+# Marking User Data as Unusable for Export
+
+Some participant data must never reach the research team even though it stays in Firebase: a participant withdraws consent, or a processing step (for example LLM nudge generation) failed for them and the resulting records would skew an analysis. This page defines one marker that every export stage checks. It flags data, it never deletes anything.
+
+## The `exportExclusions` collection
+
+One document per excluded user in the top-level Firestore collection `exportExclusions`, keyed by the Firebase Auth uid (the same id as `users/{uid}`):
+
+```json
+{
+  "scope": ["*"],
+  "reason": "consent-withdrawn",
+  "note": "withdrew by email on 2026-11-28",
+  "createdAt": "2026-11-30T14:05:11Z",
+  "createdBy": "coordinator@example.edu"
+}
+```
+
+| Field       | Required | Meaning                                                                                 |
+| ----------- | -------- | --------------------------------------------------------------------------------------- |
+| `scope`     | yes      | Array of scope strings (see below). Data matching any entry is excluded.                |
+| `reason`    | yes      | Short machine-friendly tag, e.g. `consent-withdrawn`, `nudge-generation-failure`.       |
+| `note`      | no       | Free text for humans.                                                                   |
+| `createdAt` | yes      | Timestamp of the decision.                                                              |
+| `createdBy` | yes      | Who made the decision.                                                                  |
+
+The collection has no Firestore security rule, so clients can neither read nor change it. Only people with console access or a service account write to it. The documents are keyed by uid and never by the pseudonymous participant id, so the list cannot be joined against exported data.
+
+### Scope strings
+
+| Scope                     | Excludes                                                        |
+| ------------------------- | --------------------------------------------------------------- |
+| `*`                       | Everything about this user, in every pipeline.                  |
+| `healthkit`               | All HealthKit samples.                                          |
+| `healthkit/<type>`        | One HealthKit type, e.g. `healthkit/HKQuantityTypeIdentifierHeartRate`. |
+| `nudges`                  | Planned and sent nudges (`nudges`, `notificationHistory`).      |
+| `questionnaires`          | Questionnaire responses.                                        |
+| `sensorkit`               | SensorKit streams.                                              |
+
+Each pipeline checks only the scopes it owns plus `*`. A nudge-only exclusion leaves HealthKit flowing. Unknown scope strings are ignored, so a typo excludes nothing: check the run envelope (see below) after adding an entry.
+
+## How pipelines apply it
+
+- The HealthKit export reads the collection at plan time together with the user documents and drops every unit of an excluded user and type before any worker runs. The run envelope counts the dropped users under the reason `excluded`, next to `withdrawn`, `deletion_requested` and `no_account`.
+- Future nudge, questionnaire and SensorKit pipelines read the same collection and check their own scope.
+- Exclusion only stops future runs. Rows published before the entry was added stay in the data lake until participant-level retraction exists.
+
+## Relation to withdrawal and deletion
+
+`markAccountForStudyWithdrawal` and `markAccountForDeletion` set `hasWithdrawnFromStudy` and `toBeDeleted` on the user document, and the export already skips those users. Both flags live on a document the participant can update, and re-enrollment clears the withdrawal flag again. Add an `exportExclusions` entry whenever the decision must hold regardless of what the participant does in the app.
+
+The marker does not change app behaviour: nudges are still generated and sent, data is still uploaded. Use the existing deletion flow if data has to go.
+
+## Adding an entry
+
+**Firebase console:** Firestore Database, collection `exportExclusions`, Add document, document id = uid, fields as above (`scope` as an array, `createdAt` as a timestamp).
+
+**Python:** sign in once with `gcloud auth application-default login` using an account that may write to the project, then:
+
+```python
+# add_export_exclusion.py <project> <uid> <reason> <created-by> [scope ...]
+import sys
+from datetime import UTC, datetime
+
+from google.cloud import firestore  # pip install google-cloud-firestore
+
+project, uid, reason, created_by, *scope = sys.argv[1:]
+firestore.Client(project=project).collection("exportExclusions").document(uid).set(
+    {
+        "scope": scope or ["*"],
+        "reason": reason,
+        "createdAt": datetime.now(UTC),
+        "createdBy": created_by,
+    }
+)
+print(f"excluded {uid} ({scope or ['*']}) in {project}")
+```
+
+```sh
+python add_export_exclusion.py myheart-counts-development abc123 nudge-generation-failure me@example.edu nudges
+python add_export_exclusion.py myheart-counts-development abc123 consent-withdrawn me@example.edu
+```
+
+Re-running the script replaces the document, so widening or narrowing the scope is another call with the full list. To lift an exclusion, delete the document.
