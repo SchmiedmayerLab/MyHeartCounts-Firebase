@@ -57,7 +57,7 @@ The collection has no Firestore security rule, so clients can neither read nor c
 | `questionnaires`          | Questionnaire responses.                                        |
 | `sensorkit`               | SensorKit streams.                                              |
 
-Each pipeline checks only the scopes it owns plus `*`. A nudge-only exclusion leaves HealthKit flowing. Unknown scope strings are ignored, so a typo excludes nothing: check the run envelope (see below) after adding an entry.
+Each pipeline checks only the scopes it owns plus `*`. A nudge-only exclusion leaves HealthKit flowing. Unknown scope strings are ignored, so a typo excludes nothing. The script below rejects them; the console does not, so prefer the script and check the run envelope (see below) after a console edit.
 
 ## How pipelines apply it
 
@@ -86,8 +86,13 @@ from datetime import datetime, timezone
 
 from google.cloud import firestore  # pip install google-cloud-firestore
 
+SCOPES = {"*", "healthkit", "nudges", "questionnaires", "sensorkit"}
+
 project, uid, reason, created_by, *scope = sys.argv[1:]
 scope = scope or ["*"]
+bad = [s for s in scope if s not in SCOPES and not s.startswith("healthkit/HK")]
+if bad:
+    sys.exit(f"unknown scope: {bad}; allowed: {sorted(SCOPES)} or healthkit/<HK type>")
 decision = {"scope": scope, "reason": reason, "createdAt": datetime.now(timezone.utc), "createdBy": created_by}
 firestore.Client(project=project).collection("exportExclusions").document(uid).set(
     {"scope": firestore.ArrayUnion(scope), "decisions": firestore.ArrayUnion([decision])},
@@ -101,4 +106,7 @@ python add_export_exclusion.py myheart-counts-development abc123 nudge-generatio
 python add_export_exclusion.py myheart-counts-development abc123 consent-withdrawn me@example.edu
 ```
 
-Narrowing is a deliberate manual step: remove the scope string from `scope` in the console and append a decision that records why. To lift an exclusion entirely, delete the document.
+Narrowing and lifting are deliberate console steps that keep the document and its trail:
+
+- **Narrowing:** first add every scope that must stay excluded (for example `nudges` when going from `*` to nudges only), then remove the broader string from `scope`, then append a decision that records why. Never remove first, or the user is briefly not excluded at all.
+- **Lifting:** set `scope` to an empty array and append a decision with the reason. Do not delete the document, that would erase the decision trail.
