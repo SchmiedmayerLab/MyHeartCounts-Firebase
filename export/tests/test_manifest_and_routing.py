@@ -86,11 +86,20 @@ def test_plan_then_work_locally(tmp_path: Path) -> None:
 
 def test_eligibility_excludes_withdrawn_deleted_and_missing_accounts(tmp_path: Path) -> None:
     src = tmp_path / "src"
-    for uid in ("u-ok", "u-withdrawn", "u-deleting", "u-gone"):
+    for uid in ("u-ok", "u-withdrawn", "u-deleting", "u-gone", "u-excluded", "u-partial"):
         build_source(src, uid=uid)
     flags = _write_flags(
         tmp_path / "flags.json",
-        {"u-ok": {}, "u-withdrawn": {"hasWithdrawnFromStudy": True}, "u-deleting": {"toBeDeleted": True}},
+        {
+            "users": {
+                "u-ok": {},
+                "u-withdrawn": {"hasWithdrawnFromStudy": True},
+                "u-deleting": {"toBeDeleted": True},
+                "u-excluded": {},
+                "u-partial": {},
+            },
+            "exportExclusions": {"u-excluded": {"scope": ["*"]}, "u-partial": {"scope": [f"healthkit/{HR}"]}},
+        },
     )
     manifest = tmp_path / "state" / "manifest.jsonl"
     assert (
@@ -111,10 +120,17 @@ def test_eligibility_excludes_withdrawn_deleted_and_missing_accounts(tmp_path: P
         )
         == 0
     )
-    assert {u.uid for u in load_manifest(manifest.read_bytes())} == {"u-ok"}
+    units = load_manifest(manifest.read_bytes())
+    assert {u.uid for u in units} == {"u-ok", "u-partial"}
+    assert {u.sample_type for u in units if u.uid == "u-partial"}.isdisjoint({HR})
     envelope = RunEnvelope.model_validate_json((tmp_path / "state" / "run.json").read_text())
-    assert envelope.eligibility.excluded_users == {"deletion_requested": 1, "no_account": 1, "withdrawn": 1}
-    assert envelope.eligibility.excluded_units == 9
+    assert envelope.eligibility.excluded_users == {
+        "deletion_requested": 1,
+        "excluded": 2,
+        "no_account": 1,
+        "withdrawn": 1,
+    }
+    assert envelope.eligibility.excluded_units == 13
     # run-local applies the same rule
     out = tmp_path / "out"
     rc = main(
@@ -138,7 +154,7 @@ def test_eligibility_excludes_withdrawn_deleted_and_missing_accounts(tmp_path: P
     )
     assert rc == 0
     report = json.loads((out / "runs" / "r1" / "report.json").read_text())
-    assert {u.split(":")[0] for u in report["units"]} == {"u-ok"}
+    assert {u.split(":")[0] for u in report["units"]} == {"u-ok", "u-partial"}
 
 
 def test_full_cli_chain_enforces_contiguous_windows(tmp_path: Path) -> None:

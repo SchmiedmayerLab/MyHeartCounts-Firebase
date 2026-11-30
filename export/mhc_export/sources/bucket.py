@@ -135,7 +135,7 @@ def apply_eligibility(units: list[Unit], flags: dict[str, UserFlags]) -> tuple[l
     excluded_users: dict[str, set[str]] = defaultdict(set)
     excluded_units = 0
     for unit in units:
-        reason = flags[unit.uid].exclusion_reason if unit.uid in flags else "no_account"
+        reason = flags[unit.uid].exclusion_reason_for(unit.sample_type) if unit.uid in flags else "no_account"
         if reason is None:
             kept.append(unit)
         else:

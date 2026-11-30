@@ -59,7 +59,7 @@ Category values are read from the measurement's result code system, which the re
 - **Scope.** A plan with `--uid` or `--sample-type` is scoped and never promotes. A `gs://` lake additionally requires an applied window, a batch end, checked eligibility, and the same source as its committed run.
 - **Production.** `promote --production` also checks what the run recorded rather than the flags of one command. It requires a Secret Manager key, the Firestore participant lookup and eligibility, no legacy input, a whole source bucket and at least one unit.
 - **Versions.** The envelope records the package version and digests of the registry and coverage files, and `work` refuses to run with different ones. Workers sharing a run must also agree on a non-secret check value of the key.
-- **Eligibility.** Users without an account document, with `toBeDeleted`, or with `hasWithdrawnFromStudy` are excluded at plan time; the envelope records how many users and units were excluded per reason. A plan in which no listed user has an account document fails, since that points to the wrong project or missing permissions. Rows already published for a participant who withdraws later stay in the lake until participant-level retraction exists.
+- **Eligibility.** Users without an account document, with `toBeDeleted`, or with `hasWithdrawnFromStudy` are excluded at plan time, as is every user listed in the `exportExclusions` collection with a scope of `*`, `healthkit` or `healthkit/<sample type>` (reason `excluded`; see `docs/export-exclusions.md`); the envelope records how many users and units were excluded per reason. A plan in which no listed user has an account document fails, since that points to the wrong project or missing permissions. Rows already published for a participant who withdraws later stay in the lake until participant-level retraction exists.
 
 ### Pseudonymization
 
@@ -114,7 +114,7 @@ uv run mhc-export run-local --source /data --out /out --run-id r2026-10 --key-fi
 uv run mhc-export inspect /out/staging/r2026-10 --show HKQuantityTypeIdentifierHeartRate
 ```
 
-`run-local` plans without a creation-time window, because local file times are not upload times, then runs `work`, `compact`, `validate` and `promote` into `/out/lake`; `--phases` selects a subset and `--user-flags` applies eligibility from a JSON file of user documents.
+`run-local` plans without a creation-time window, because local file times are not upload times, then runs `work`, `compact`, `validate` and `promote` into `/out/lake`; `--phases` selects a subset and `--user-flags` applies eligibility from a JSON file of user documents (`{"users": {uid: fields}, "exportExclusions": {uid: fields}}`, or the bare users object).
 
 Against GCS, one command per phase:
 
