@@ -5,6 +5,7 @@
 
 import { type FHIRQuantity } from "../fhir/baseTypes/fhirQuantity.js";
 import { type Observation } from "../types/observation.js";
+import { CodingSystem } from "./codes.js";
 
 export class QuantityUnit {
   // Static Properties
@@ -21,6 +22,7 @@ export class QuantityUnit {
     "mL/min/1.73m2",
   );
   static readonly tablet = new QuantityUnit("{tbl}", "tbl.");
+  static readonly score = new QuantityUnit("{count}", "count");
 
   // HealthKit mobility metrics
   static readonly flights = new QuantityUnit("flights", "flights");
@@ -47,6 +49,8 @@ export class QuantityUnit {
     "breaths/minute",
   );
   static readonly mg_dL_glu = new QuantityUnit("mg/dL", "mg/dL");
+  // HbA1c in NGSP/DCCT percent, e.g. 6.5 for 6.5 %.
+  static readonly percent_hba1c = new QuantityUnit("%", "%");
 
   // HealthKit body measurements
   static readonly cm_height = new QuantityUnit("cm", "centimeters");
@@ -86,6 +90,7 @@ export class QuantityUnit {
     QuantityUnit.mL_kg_min,
     QuantityUnit.resp_min,
     QuantityUnit.mg_dL_glu,
+    QuantityUnit.percent_hba1c,
 
     // HealthKit body measurements
     QuantityUnit.cm_height,
@@ -101,11 +106,7 @@ export class QuantityUnit {
 
   // Constructor
 
-  constructor(
-    code: string,
-    unit: string,
-    system = "http://unitsofmeasure.org",
-  ) {
+  constructor(code: string, unit: string, system: string = CodingSystem.ucum) {
     this.unit = unit;
     this.code = code;
     this.system = system;

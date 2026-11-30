@@ -6,19 +6,21 @@
 import { randomUUID } from "crypto";
 import { logger } from "firebase-functions";
 import {
-  scoreToObservation,
-  getNicotineObservationConfig,
-} from "./fhirObservationConverter.js";
-import { DefaultNicotineScoreCalculator } from "./nicotineScoringService.js";
-import { QuestionnaireResponseService } from "./questionnaireResponseService.js";
-import {
   type Score,
   type FHIRQuestionnaireResponse,
+  mhcSampleTypeCollection,
+  MhcSampleTypeCode,
 } from "../../models/index.js";
 import {
   type Document,
   type DatabaseService,
 } from "../database/databaseService.js";
+import {
+  scoreToObservation,
+  getNicotineObservationConfig,
+} from "./fhirObservationConverter.js";
+import { DefaultNicotineScoreCalculator } from "./nicotineScoringService.js";
+import { QuestionnaireResponseService } from "./questionnaireResponseService.js";
 
 export class HeartRiskNicotineScoringQuestionnaireResponseService extends QuestionnaireResponseService {
   private readonly databaseService: DatabaseService;
@@ -39,7 +41,7 @@ export class HeartRiskNicotineScoringQuestionnaireResponseService extends Questi
       "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
     ];
 
-    if (!targetQuestionnaireUrls.includes(response.content.questionnaire)) {
+    if (!this.targetsQuestionnaire(response.content, targetQuestionnaireUrls)) {
       return false;
     }
 
@@ -121,8 +123,9 @@ export class HeartRiskNicotineScoringQuestionnaireResponseService extends Questi
       userId,
     );
 
-    const collectionName =
-      "HealthObservations_MHCCustomSampleTypeNicotineExposure";
+    const collectionName = mhcSampleTypeCollection(
+      MhcSampleTypeCode.nicotineExposure,
+    );
 
     return this.databaseService.runTransaction((collections, transaction) => {
       const ref = collections

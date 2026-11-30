@@ -4,16 +4,17 @@
 // SPDX-License-Identifier: MIT
 
 import { z } from "zod";
+import { dateConverter } from "../helpers/dateConverter.js";
+import { Lazy } from "../helpers/lazy.js";
+import { optionalish } from "../helpers/optionalish.js";
+import { SchemaConverter } from "../helpers/schemaConverter.js";
 import { fhirCodingConverter } from "./baseTypes/fhirCoding.js";
 import {
   FHIRResource,
   fhirResourceConverter,
   type FHIRResourceInput,
 } from "./baseTypes/fhirElement.js";
-import { dateConverter } from "../helpers/dateConverter.js";
-import { Lazy } from "../helpers/lazy.js";
-import { optionalish } from "../helpers/optionalish.js";
-import { SchemaConverter } from "../helpers/schemaConverter.js";
+import { fhirQuantityConverter } from "./baseTypes/fhirQuantity.js";
 
 const fhirQuestionnaireResponseItemBaseConverter = new SchemaConverter({
   schema: z.object({
@@ -29,10 +30,7 @@ const fhirQuestionnaireResponseItemBaseConverter = new SchemaConverter({
           valueInteger: optionalish(z.number()),
           valueDecimal: optionalish(z.number()),
           valueQuantity: optionalish(
-            z.object({
-              value: optionalish(z.number()),
-              unit: optionalish(z.string()),
-            }),
+            z.lazy(() => fhirQuantityConverter.value.schema),
           ),
         })
         .array(),
@@ -52,7 +50,10 @@ const fhirQuestionnaireResponseItemBaseConverter = new SchemaConverter({
         valueBoolean: value.valueBoolean ?? null,
         valueInteger: value.valueInteger ?? null,
         valueDecimal: value.valueDecimal ?? null,
-        valueQuantity: value.valueQuantity ?? null,
+        valueQuantity:
+          value.valueQuantity ?
+            fhirQuantityConverter.value.encode(value.valueQuantity)
+          : null,
       })) ?? null,
     linkId: object.linkId ?? null,
   }),
@@ -126,6 +127,14 @@ export const fhirQuestionnaireResponseConverter = new Lazy(
     }),
 );
 
+// A canonical is `url` or `url|version`; scoring keys on the url since linkIds are stable across versions.
+export const questionnaireCanonicalUrl = (canonical: string): string | null => {
+  if (canonical.includes("#")) return null;
+  const [url, version, ...rest] = canonical.split("|");
+  if (url === "" || version === "" || rest.length > 0) return null;
+  return url;
+};
+
 export class FHIRQuestionnaireResponse extends FHIRResource {
   // Stored Properties
 
@@ -147,6 +156,12 @@ export class FHIRQuestionnaireResponse extends FHIRResource {
     this.authored = input.authored;
     this.item = input.item;
     this.questionnaire = input.questionnaire;
+  }
+
+  // Computed Properties
+
+  get questionnaireUrl(): string | null {
+    return questionnaireCanonicalUrl(this.questionnaire);
   }
 
   // Methods

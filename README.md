@@ -16,7 +16,7 @@ SPDX-License-Identifier: MIT
 [![REUSE status](https://api.reuse.software/badge/github.com/SchmiedmayerLab/MyHeartCounts-Firebase)](https://api.reuse.software/info/github.com/SchmiedmayerLab/MyHeartCounts-Firebase)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 
-Firebase cloud hosting infrastructure for the Stanford My Heart Counts project.
+Firebase cloud hosting infrastructure for the My Heart Counts project, developed by the [Schmiedmayer Lab](https://schmiedmayerlab.stanford.edu) at the Stanford Division of Computational Medicine.
 
 The iOS Application can be found in the [SchmiedmayerLab/MyHeartCounts-iOS](https://github.com/SchmiedmayerLab/MyHeartCounts-iOS) repository, the repository for the data analysis side of this study can be found over at [SchmiedmayerLab/MyHeartCounts-DataAnalysis](https://github.com/SchmiedmayerLab/MyHeartCounts-DataAnalysis).
 
@@ -31,7 +31,7 @@ Key features of the backend infrastructure include:
 - Region-based waitlist for anonymous users (no account required) using ISO 3166-1 alpha-2 country codes
 
 > [!NOTE]
-> Do you want to learn more about the Stanford Spezi Template Application and how to use, extend, and modify this application? Check out the [Stanford Spezi Template Application documentation](https://stanfordspezi.github.io/SpeziTemplateApplication).
+> Do you want to learn more about Grove, the ecosystem this backend is built on? Check out the [Grove repository](https://github.com/SchmiedmayerLab/Grove) and the [Grove FHIR documentation](https://schmiedmayerlab.github.io/grove-fhir).
 
 
 ## Data Structure
@@ -93,6 +93,8 @@ The following table provides an overview of all fields in the `/users/{USER-ID}`
 |`mhcGenderIdentity`|int64|Client||Gender identity|
 |`mostRecentOnboardingStep`|string|Client||Identifier of the last completed onboarding step|
 |`nhsNumber`|string|Client||UK National Health Service number|
+|`parQPlusAuthored`|timestamp|Server||`authored` date of the Par-Q+ response `parQPlusCleared` was computed from|
+|`parQPlusCleared`|boolean|Server||Whether the Par-Q+ response identified by `parQPlusAuthored` clears the user for physical activity (all general questions "no", or no follow-up question "yes"). A newer response that leaves a general question unanswered does not update either field|
 |`participantGroup`|int64|Server||Randomly assigned trial group (1 or 2)|
 |`preferredMeasurementSystem`|string|Client||User's preferred measurement system (e.g. metric, imperial)|
 |`preferredNotificationTime`|string|Client||Preferred time for notifications (e.g. `"09:00"`)|
@@ -108,11 +110,19 @@ The following table provides an overview of all fields in the `/users/{USER-ID}`
 
 |Path|Purpose|
 |-|-|
-|`/public/mhcStudyBundle.spezistudybundle.aar`|This it the Study definition bundle auto-build by the workflow in [MyHeartCounts-StudyDefinitions](https://github.com/SchmiedmayerLab/MyHeartCounts-StudyDefinitions/blob/main/.github/workflows/publish-study-definition.yml)|
+|`/public/mhcStudyBundle.studybundle.tar.zst`, `/public/mhcStudyBundle-imperial.studybundle.tar.zst`|The study definition bundles auto-built by the workflow in [MyHeartCounts-StudyDefinitions](https://github.com/SchmiedmayerLab/MyHeartCounts-StudyDefinitions/blob/main/.github/workflows/publish-study-definition.yml)|
 |`/user/{USER-ID}/consent`|PDF Files of every consent the user gave (this could be multiple in the case of consent revisions or re-signup by the user.)|
 |`/user/{USER-ID}/historicalHealthSamples/{HEALTHKIT.IDENTIFIER}{UUID}.json.zstd`|We collect health samples that were recorded before the user enrolled into the app, compress them via zstd and store them as-is in the folder historicalHealthSamples for future analytics|
 |`/user/{USER-ID}/liveHealthSamples/{UUID}.json.zstd`|Most recorded ongoing (new) health samples get directly uploaded into the Firestore NoSQL Database - however, if a large amount of data has accumulated, we archive these samples for server-side decoding and upload them into liveHealthSamples. **This folder will be empty most of the time!** On Upload, the function [onArchivedLiveHealthSampleUploaded.ts](functions/src/functions/onArchivedLiveHealthSampleUploaded.ts) gets triggered which upon successful unpacking and storing into the Firestore Database deletes the live health sample archive.|
 |`/user/{USER-ID}/SensorKit/{SENSORKIT.IDENTIFIER}/{UUID}.csv.zstd`|Samples from Apple's SensorKit Framework, sorted in sub-folders.|
+
+#### Data Collection Bucket
+
+The iOS app uploads HealthKit and SensorKit data to a separate data collection bucket when its Firebase config names one under `DATA_COLLECTION_BUCKET`, and to the default bucket otherwise. The bucket uses the same `users/{USER-ID}/...` layout. Its rules in [firebasestorage.datacollection.rules](firebasestorage.datacollection.rules) let participants write their own files, but not read or delete them.
+
+1. Link the bucket to Firebase: Firebase console, Storage, import an existing Google Cloud Storage bucket.
+2. Map it as the `datacollection` storage target in [.firebaserc](.firebaserc) with `firebase target:apply storage datacollection <bucket> --project <project-id>`, then deploy its rules with `npm run deploy:datacollection-rules -- --project <project-id>`.
+3. Set `DATA_COLLECTION_BUCKET` in `functions/.env.<project-id>`, so that account deletion also removes the participant's files from it.
 
 ## Development
 
@@ -139,6 +149,7 @@ To make this structure simpler to use, we provide different scripts as part of t
 |`npm run prepare`|Combines cleaning, installing and building both packages.|
 |`npm run test:ci`|Tests the Firebase functions with emulators running and with test coverage collection active.|
 |`npm run serve:seeded`|Starts up the relevant emulators for My Heart Counts and seeds them. Make sure to build the project first before executing this command.|
+|`npm run deploy:datacollection-rules`|Deploys the storage rules of the [data collection bucket](#data-collection-bucket). Append `-- --project <project-id>`.|
 
 For using the emulators for client applications, it is probably easiest to call `npm run prepare` whenever files could have changed (e.g. when changing branch or pulling new changes) and then calling `npm run serve:seeded` to start up the emulators in a seeded state. Both of these commands are performed in the root directory of this repository.
 
@@ -160,7 +171,7 @@ Branches are following a `<type>/<short-description>` naming structure, e.g. `fe
 
 ### REUSE Compatibility
 
-All project files must adhere to version 3.3 of the REUSE Specification. A template for the file header is provided as [spezi.jinja2](.reuse/templates/spezi.jinja2), which can be auto-applied with:
+All project files must adhere to version 3.3 of the REUSE Specification. A template for the file header is provided as [grove.jinja2](.reuse/templates/grove.jinja2), which can be auto-applied with:
 
 ```bash
 reuse annotate \
@@ -168,7 +179,7 @@ reuse annotate \
   --license="MIT" \
   --year="$(date +%Y)" \
   --copyright-prefix=spdx \
-  --template=spezi \
+  --template=grove \
   --merge-copyrights \
   --recursive \
   --fallback-dot-license \
@@ -401,6 +412,8 @@ flowchart TD
     style S fill:#ffe1e1
     style W fill:#d3d3d3
 ```
+
+If every retry against the LLM backend fails (e.g. the gateway is offline), the trial function falls back to predefined nudges and the post-trial function skips the user for the day. In both cases the run sends one summary mail listing the affected users and the final error to the coordinator mailbox that also receives participant feedback (`FEEDBACK_COORDINATOR_EMAIL`, via the `SMTP_*` and `FEEDBACK_SENDER_EMAIL` secrets). When those secrets are not configured, the failure is only logged.
 
 #### Archived Sample Functions
 
