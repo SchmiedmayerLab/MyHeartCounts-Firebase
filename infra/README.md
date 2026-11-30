@@ -43,3 +43,13 @@ tofu apply
 If the first apply fails on the `-compute@developer.gserviceaccount.com` member, that account is still being created. Run `tofu apply` again.
 
 To add a variant, copy an `envs/` folder and change the state `prefix`, `project_id` and `region`.
+
+## After Apply
+
+1. Set each secret listed in [`env.ts`](../functions/src/env.ts): `firebase functions:secrets:set <NAME> --project <project-id>`.
+2. Upload the APNs auth key: Firebase console, Project settings, Cloud Messaging.
+3. Deploy once as a project owner: `firebase deploy --project <project-id>`. The CLI grants the service agent roles that v2 triggers need and registers the blocking functions. The CI deployer cannot grant roles.
+4. Create the CI deployer key and store `base64` of it in the GitHub `production` environment, then delete the local file:
+   `gcloud iam service-accounts keys create key.json --iam-account firebase-deployer@<project-id>.iam.gserviceaccount.com`.
+   If the org policy `iam.disableServiceAccountKeyCreation` blocks this, CI needs Workload Identity Federation, which the shared deploy workflow does not support yet.
+5. Get the iOS config entry for `GoogleService-Info.plist`: `tofu output -raw ios_google_service_info_plist`.
