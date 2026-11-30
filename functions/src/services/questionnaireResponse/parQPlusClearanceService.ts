@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 
 import { logger } from "firebase-functions";
-import { QuestionnaireResponseService } from "./questionnaireResponseService.js";
 import {
   dateConverter,
   type FHIRQuestionnaireResponse,
@@ -14,6 +13,7 @@ import {
   type Document,
   type DatabaseService,
 } from "../database/databaseService.js";
+import { QuestionnaireResponseService } from "./questionnaireResponseService.js";
 
 export const parQPlusQuestionnaireUrl =
   "https://myheartcounts.stanford.edu/fhir/survey/parQplus";

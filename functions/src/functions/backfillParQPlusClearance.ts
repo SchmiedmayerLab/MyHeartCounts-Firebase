@@ -6,7 +6,6 @@
 import admin from "firebase-admin";
 import { logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { privilegedServiceAccount } from "./helpers.js";
 import {
   type FHIRQuestionnaireResponse,
   fhirQuestionnaireResponseConverter,
@@ -20,6 +19,7 @@ import {
   ParQPlusClearanceQuestionnaireResponseService,
   parQPlusQuestionnaireUrl,
 } from "../services/questionnaireResponse/parQPlusClearanceService.js";
+import { privilegedServiceAccount } from "./helpers.js";
 
 // One-off migration for users who answered the Par-Q+ before the flag
 // existed. Idempotent: users that already carry the flag are skipped.
