@@ -10,14 +10,16 @@ SPDX-License-Identifier: MIT
 
 # Setting Up a New Study Variant
 
-A study variant (e.g. `stanford`, `imperial`) is one study with its own Firebase project, deployment and study bundle. All variants share one iOS binary.
+The My Heart Counts study consists of several independent study variants (currently `stanford` and `imperial`), each defined by its own study bundle. The variants currently correspond to physical regions (`stanford` covers the United States, `imperial` the United Kingdom), but there is no requirement that each variant maps onto a distinct region.
+
+Each variant has its own Firebase projects and deployments: one staging and one production. A single iOS binary is shared across all variants. The app decides which project to connect to from the participant's onboarding entries (currently only the selected country), and App Store builds connect to a production deployment.
 
 Variants are not regions. A second US study with a physically separate backend is a new variant. The region is only an eligibility rule inside a variant's study definition.
 
-Some places are still keyed by region today (plist keys, CI var names, a single shared bundle). They are marked **region-keyed today** below.
+Some places are still keyed by region today (plist keys, CI var names). They are marked **region-keyed today** below.
 
 Current status for the backend (subject to change):
-`stanford` (US) is live. `imperial` (UK) currently runs on the `stanford` backend. Its own CI jobs exist but stay off until its project is configured.
+`stanford` is live. `imperial` currently runs on the `stanford` backend. Its own CI jobs exist but stay off until its project is configured.
 
 `<VARIANT>` below stands for the variant name, e.g. `IMPERIAL`.
 
@@ -26,7 +28,7 @@ Current status for the backend (subject to change):
 1. Create the Firebase project
 2. Create service accounts and secrets
 3. Fix the functions listed below, then deploy the backend
-4. Publish the variant's study bundle
+4. Add and define the new study variant in [MyHeartCounts-StudyDefinitions](https://github.com/SchmiedmayerLab/MyHeartCounts-StudyDefinitions), and publish a new study bundle revision
 5. Add the variant to the iOS app and release
 
 ## 1. Firebase Project
@@ -70,6 +72,8 @@ The two runtime accounts are hardcoded in [`helpers.ts`](../functions/src/functi
 
 These roles are derived from the code. Before go-live, compare them against `stanford` production with `gcloud projects get-iam-policy <stanford-project-id>`.
 
+The deployer key is long-lived. Keep it only in the GitHub `production` environment, and rotate it when someone with access to that environment leaves.
+
 ## 3. Secrets
 
 Create these in Secret Manager before the first deploy. Deploy fails if one is missing. See [`env.ts`](../functions/src/env.ts).
@@ -79,9 +83,9 @@ Create these in Secret Manager before the first deploy. Deploy fails if one is m
 
 ## 4. Functions
 
-- **`processUserDeletions`** ([`processUserDeletions.ts:23`](../functions/src/functions/processUserDeletions.ts#L23)): the bucket is hardcoded as `<project>.appspot.com`. On a new project, every account deletion fails. Switch to the default bucket before launch.
-- **`getStudyDefinition`** ([`index.ts:25`](../functions/src/index.ts#L25)): redirects to a fixed `stanford` bucket. The app does not use it. We should make this more flexible (todo for me, @paulgoldschmidt)
-- **Functions region**: none is set, so everything deploys to `us-central1`, and the app calls `us-central1`. If the variant's data must stay in-country, set a region with `setGlobalOptions` and pass the same region to `Functions.functions(region:)` in iOS (@lukas kollmer).
+- **`processUserDeletions`** ([`processUserDeletions.ts:24`](../functions/src/functions/processUserDeletions.ts#L24)): the bucket is hardcoded as `<project>.appspot.com`. On a new project, every account deletion fails. Switch to the default bucket before launch.
+- **`getStudyDefinition`** ([`index.ts:25`](../functions/src/index.ts#L25)): redirects to a fixed `stanford` bucket. The app does not use it. TODO: make the bucket configurable.
+- **Functions region**: none is set, so everything deploys to `us-central1`, and the app calls `us-central1`. If the variant's data must stay in-country, set a region with `setGlobalOptions` and pass the same region to `Functions.functions(region:)` in iOS.
 - **Nudges** ([`planNudges.ts`](../functions/src/functions/planNudges.ts), [`planPosttrialNudges.ts`](../functions/src/functions/planPosttrialNudges.ts)): only `en` and `es` (Latin American Spanish) are supported. A new language needs predefined nudges and prompt text. The hardcoded model names must also exist at the variant's LLM endpoint.
 - **`onArchivedLiveHealthSampleUploaded`, `processPendingHealthSampleDeletions`**: disabled in [`index.ts`](../functions/src/index.ts). If you re-enable them, the Storage trigger needs `roles/pubsub.publisher` for the Cloud Storage service agent.
 
@@ -96,25 +100,26 @@ The backend and study definitions repos use the GitHub environment `production` 
 
 ## Repo Specifics
 
-### MyHeartCounts-Firebase (poc @Paul Goldschmidt)
+### MyHeartCounts-Firebase
 
 - [`deployment.yml`](../.github/workflows/deployment.yml): expose the var in the `vars` job, then add a `deployfirebase-production-<variant>` job modeled on the UK job. Production deploys `stanford` first, then the other variants.
 - `imperial` needs no workflow change. Its job starts running once `FIREBASE_PROJECT_ID_PRODUCTION_UK` is set to something other than `TODO`.
 - A GitHub release triggers the production deploy via [`update-versions-on-release.yml`](../.github/workflows/update-versions-on-release.yml).
 
-### MyHeartCounts-studydefinitions (poc @Paul Goldschmidt)
+### MyHeartCounts-StudyDefinitions
 
-- One study bundle per variant, published only to that variant's project. **Region-keyed today:** there is one bundle for all variants, and `Sources/MHCStudyDefinitionExporter/Study.swift` gates eligibility by region in `participationCriterion`.
-- Each variant's bundle carries its own definition (eligibility, `studyRevision`), consent and content. Because consent comes from the variant's bundle, the phone's region no longer decides which consent applies. Today only `en-US` and `es-US` consent exist.
-- `.github/workflows/publish-study-definition.yml`: add the variant's var and secret, then copy the three US steps (auth, upload, verify) in `authenticate-and-publish-production`. The UK steps already exist but are disabled with `if: ${{ false }}`.
-- The bundle is uploaded to `gs://<project>.firebasestorage.app/public/mhcStudyBundle.studybundle.tar.zst`. The upload runs `gsutil acl ch`, which fails on buckets with uniform bucket-level access.
+- `Sources/MHCStudyDefinitionExporter/Study.swift`: `mhcStudyDefinition(for:)` builds one definition per variant. Add the variant there with its own eligibility (`participationCriterion`) and bump `studyRevision`.
+- The exporter builds one bundle per variant: `mhcStudyBundle.studybundle.tar.zst` for `stanford` and `mhcStudyBundle-<variant>.studybundle.tar.zst` for the others. Add the new variant to the loops in `.github/workflows/publish-study-definition.yml`.
+- Per-variant study resources are named `<Resource>~<variant>+<locale>.md`, e.g. `Consent~imperial+en-GB.md`. The locale selects among localizations of that variant's resource based on the device locale. Add consent, participant information, privacy notice and withdrawal documents for the new variant.
+- `.github/workflows/publish-study-definition.yml`: add the variant's var and secret, then copy the three US steps (auth, upload, verify) in `authenticate-and-publish-production`. The UK steps already exist but are disabled with `if: ${{ false }}`. **Region-keyed today:** until then, every bundle is uploaded to the `stanford` project.
+- Bundles are uploaded to `gs://<project>.firebasestorage.app/public/`. The upload runs `gsutil acl ch`, which fails on buckets with uniform bucket-level access.
 
-### MyHeartCounts-iOS (poc @Lukas Kollmer)
+### MyHeartCounts-iOS
 
-- `SharedContext/StudyVariant.swift`: add a case. It defines the variant's region (used for locale) and news path. Website and privacy URLs live in `MyHeartCounts+Website.swift`.
-- `MyHeartCounts/Supporting Files/GoogleService-Info.plist`: one entry per project. The committed file is obv a placeholder. Add an entry with the new project's config, making sure `STORAGE_BUCKET` is `<project>.firebasestorage.app`. Then update the `GOOGLE_SERVICE_INFO_PLIST_BASE64` secret in each GitHub environment. **Region-keyed today:** the keys are `US` and `UK`.
-- `Modules/DeferredConfigLoading.swift`: map the variant to its plist entry in `_firebaseOptions(for:)`. **Region-keyed today:** it maps a region via `FirebaseConfigSelector.region`.
-- `Onboarding/EligibilityScreening.swift`: decide which variant a participant enrolls in. **Region-keyed today:** it uses `enabledRegions` and `comingSoonRegions`, and `imperial` loads with `backendRegion: .unitedStates`.
-- `Modules/ConsentManager.swift` (`defaultLanguageFallbackLocale`) and `Account/Demographics/`: add the variant.
-- `Modules/FirebaseFunctions.swift`: change this only if the functions region changes.
+- `MyHeartCounts/SharedContext/StudyVariant.swift`: add a case. It defines the variant's region (used for locale) and news path. Website and privacy URLs live in `MyHeartCounts+Website.swift`.
+- `MyHeartCounts/Supporting Files/GoogleService-Info.plist`: one entry per project. The committed file is a placeholder. Add an entry with the new project's config, making sure `STORAGE_BUCKET` is `<project>.firebasestorage.app`. Then update the `GOOGLE_SERVICE_INFO_PLIST_BASE64` secret in each GitHub environment. **Region-keyed today:** the keys are `US` and `UK`.
+- `MyHeartCounts/Modules/DeferredConfigLoading.swift`: map the variant to its plist entry in `_firebaseOptions(for:)`. **Region-keyed today:** it maps a region via `FirebaseConfigSelector.region`.
+- `MyHeartCounts/Onboarding/EligibilityScreening.swift`: decide which variant a participant enrolls in. **Region-keyed today:** it uses `enabledRegions` and `comingSoonRegions`, and `imperial` loads with `backendRegion: .unitedStates`.
+- `MyHeartCounts/Modules/ConsentManager.swift` (`defaultLanguageFallbackLocale`) and `MyHeartCounts/Account/Demographics/`: add the variant.
+- `MyHeartCounts/Modules/FirebaseFunctions.swift`: change this only if the functions region changes.
 - App Store Connect: make the app available in every country the variant enrolls from.
