@@ -249,91 +249,57 @@ describeWithEmulators("function: sendNudges", (env) => {
   });
 
   describe("Coaching trial opt-out", () => {
-    const addNudge = async (userId: string, minutesFromNow: number) => {
-      const time = new Date();
-      time.setMinutes(time.getMinutes() + minutesFromNow);
-      await env.firestore
+    const addUser = (userId: string, didOptInToTrial: boolean) =>
+      env.firestore.collection("users").doc(userId).set({
+        fcmToken: "test-success-token",
+        timeZone: "UTC",
+        didOptInToTrial,
+      });
+
+    const addNudge = (userId: string, minutesFromNow: number) =>
+      env.firestore
         .collection("users")
         .doc(userId)
         .collection("notificationBacklog")
         .add({
           title: "Coaching Nudge",
           body: "Time for a walk",
-          timestamp: admin.firestore.Timestamp.fromDate(time),
+          timestamp: admin.firestore.Timestamp.fromDate(
+            new Date(Date.now() + minutesFromNow * 60_000),
+          ),
           category: "nudge-llm",
         });
-    };
 
-    it("drops due coaching nudges for users who left the trial", async () => {
+    const count = async (userId: string, subcollection: string) =>
+      (
+        await env.firestore
+          .collection("users")
+          .doc(userId)
+          .collection(subcollection)
+          .get()
+      ).size;
+
+    it("drops only due coaching nudges for users who left the trial", async () => {
       const userId = "test-user-left-trial";
-      await env.firestore.collection("users").doc(userId).set({
-        fcmToken: "test-success-token",
-        timeZone: "UTC",
-        didOptInToTrial: false,
-      });
+      await addUser(userId, false);
       await addNudge(userId, -30);
-
-      await processNotificationBacklog();
-
-      const historySnapshot = await env.firestore
-        .collection("users")
-        .doc(userId)
-        .collection("notificationHistory")
-        .get();
-      expect(historySnapshot.size).to.equal(0);
-
-      const backlogSnapshot = await env.firestore
-        .collection("users")
-        .doc(userId)
-        .collection("notificationBacklog")
-        .get();
-      expect(backlogSnapshot.size).to.equal(0);
-    });
-
-    it("keeps coaching nudges that aren't due yet for users who left the trial", async () => {
-      const userId = "test-user-left-trial-future";
-      await env.firestore.collection("users").doc(userId).set({
-        fcmToken: "test-success-token",
-        timeZone: "UTC",
-        didOptInToTrial: false,
-      });
       await addNudge(userId, 30);
 
       await processNotificationBacklog();
 
-      const backlogSnapshot = await env.firestore
-        .collection("users")
-        .doc(userId)
-        .collection("notificationBacklog")
-        .get();
-      expect(backlogSnapshot.size).to.equal(1);
+      expect(await count(userId, "notificationHistory")).to.equal(0);
+      expect(await count(userId, "notificationBacklog")).to.equal(1);
     });
 
     it("processes due coaching nudges for users in the trial", async () => {
       const userId = "test-user-in-trial";
-      await env.firestore.collection("users").doc(userId).set({
-        fcmToken: "test-success-token",
-        timeZone: "UTC",
-        didOptInToTrial: true,
-      });
+      await addUser(userId, true);
       await addNudge(userId, -30);
 
       await processNotificationBacklog();
 
-      const historySnapshot = await env.firestore
-        .collection("users")
-        .doc(userId)
-        .collection("notificationHistory")
-        .get();
-      expect(historySnapshot.size).to.equal(1);
-      expect(historySnapshot.docs[0].data().title).to.equal("Coaching Nudge");
-
-      const backlogSnapshot = await env.firestore
-        .collection("users")
-        .doc(userId)
-        .collection("notificationBacklog")
-        .get();
-      expect(backlogSnapshot.size).to.equal(0);
+      expect(await count(userId, "notificationHistory")).to.equal(1);
+      expect(await count(userId, "notificationBacklog")).to.equal(0);
     });
   });
 

@@ -12,6 +12,7 @@ interface NotificationBacklogItem {
   title: string;
   body: string;
   timestamp: admin.firestore.Timestamp;
+  category?: string;
   [key: string]: unknown;
 }
 
@@ -23,18 +24,6 @@ type NotificationArchiveItem = Omit<NotificationBacklogItem, "timestamp"> & {
 };
 
 export class NotificationService {
-  // Static Functions
-
-  /**
-   * Whether a backlog item is a coaching nudge (trial or post-trial), as opposed to any other notification.
-   * The nudge planners file all their items under categories that start with "nudge".
-   */
-  static isCoachingNudge(item: NotificationBacklogItem): boolean {
-    return (
-      typeof item.category === "string" && item.category.startsWith("nudge")
-    );
-  }
-
   // Properties
 
   private _firestore?: admin.firestore.Firestore;
@@ -160,11 +149,10 @@ export class NotificationService {
             const notificationTime = backlogItem.timestamp.toDate();
 
             if (notificationTime <= now) {
-              // Participants who left the coaching trial (or never joined it) no longer get coaching nudges,
-              // including the ones planned before they left. Nudges that aren't due yet stay in the backlog,
-              // so that they are sent if the participant rejoins before they are due.
+              // Planners file every coaching nudge under a "nudge*" category. Only due ones are
+              // dropped, so future ones still go out if the participant rejoins in time.
               if (
-                NotificationService.isCoachingNudge(backlogItem) &&
+                backlogItem.category?.startsWith("nudge") === true &&
                 userData.didOptInToTrial !== true
               ) {
                 logger.info(
