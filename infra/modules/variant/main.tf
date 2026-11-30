@@ -94,6 +94,13 @@ resource "google_project" "this" {
   labels = {
     firebase = "enabled"
   }
+
+  lifecycle {
+    precondition {
+      condition     = (var.org_id == null) != (var.folder_id == null)
+      error_message = "Set exactly one of org_id and folder_id."
+    }
+  }
 }
 
 resource "google_project_service" "base" {
