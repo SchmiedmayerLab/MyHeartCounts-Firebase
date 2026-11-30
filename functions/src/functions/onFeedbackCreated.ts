@@ -7,6 +7,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { feedbackEmailSecretParams } from "../env.js";
+import { getServiceFactory } from "../services/factory/getServiceFactory.js";
 import {
   type CoordinatorMail,
   sendCoordinatorMail,
@@ -32,11 +33,27 @@ const formatTimestamp = (
   }
 };
 
+const lookupUserEmail = async (
+  accountId: unknown,
+): Promise<string | undefined> => {
+  if (typeof accountId !== "string") return undefined;
+  try {
+    const auth = await getServiceFactory().user().getAuth(accountId);
+    return auth.email;
+  } catch (error) {
+    logger.warn(
+      `onFeedbackCreated: Could not look up email for ${accountId}: ${String(error)}`,
+    );
+    return undefined;
+  }
+};
+
 const formatFeedbackEmail = (
   feedbackId: string,
   data: Record<string, unknown>,
+  userEmail: string | undefined,
 ): CoordinatorMail => {
-  const subject = `[MyHeartCounts] New Feedback Received (ID: ${feedbackId})`;
+  const subject = `Secure: [MyHeartCounts] New Feedback Received (ID: ${feedbackId})`;
 
   const { accountId, ...rest } = data;
   const lines: string[] = [
@@ -44,6 +61,7 @@ const formatFeedbackEmail = (
     ``,
     `Feedback ID: ${feedbackId}`,
     `From user: ${typeof accountId === "string" ? accountId : "unknown"}`,
+    `User email: ${userEmail ?? "unknown"}`,
     ``,
     `--- Feedback Content ---`,
   ];
@@ -76,6 +94,7 @@ export const onFeedbackCreated = onDocumentCreated(
 
     const feedbackId = event.params.feedbackId;
     const data = snapshot.data();
-    await sendCoordinatorMail(formatFeedbackEmail(feedbackId, data));
+    const userEmail = await lookupUserEmail(data.accountId);
+    await sendCoordinatorMail(formatFeedbackEmail(feedbackId, data, userEmail));
   },
 );
