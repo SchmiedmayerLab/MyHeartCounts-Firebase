@@ -12,6 +12,7 @@ interface NotificationBacklogItem {
   title: string;
   body: string;
   timestamp: admin.firestore.Timestamp;
+  category?: string;
   [key: string]: unknown;
 }
 
@@ -148,6 +149,19 @@ export class NotificationService {
             const notificationTime = backlogItem.timestamp.toDate();
 
             if (notificationTime <= now) {
+              // Planners file every coaching nudge under a "nudge*" category. Only due ones are
+              // dropped, so future ones still go out if the participant rejoins in time.
+              if (
+                backlogItem.category?.startsWith("nudge") === true &&
+                userData.didOptInToTrial !== true
+              ) {
+                logger.info(
+                  `Dropping nudge ${backlogDoc.id} for user ${userId}: not taking part in the coaching trial`,
+                );
+                await backlogDoc.ref.delete();
+                continue;
+              }
+
               if (!userData.fcmToken) {
                 const archiveData = this.buildArchiveItem(
                   backlogItem,

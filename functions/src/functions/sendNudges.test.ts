@@ -7,9 +7,9 @@ import { expect } from "chai";
 import admin from "firebase-admin";
 import { it, describe } from "mocha";
 import { stub, restore } from "sinon";
-import { processNotificationBacklog } from "./sendNudges.js";
 import { describeWithEmulators } from "../tests/functions/testEnvironment.js";
 import { MockMessaging } from "../tests/mocks/messaging.js";
+import { processNotificationBacklog } from "./sendNudges.js";
 
 describeWithEmulators("function: sendNudges", (env) => {
   let mockMessaging: MockMessaging;
@@ -245,6 +245,61 @@ describeWithEmulators("function: sendNudges", (env) => {
         .get();
 
       expect(backlogSnapshot.size).to.equal(0);
+    });
+  });
+
+  describe("Coaching trial opt-out", () => {
+    const addUser = (userId: string, didOptInToTrial: boolean) =>
+      env.firestore.collection("users").doc(userId).set({
+        fcmToken: "test-success-token",
+        timeZone: "UTC",
+        didOptInToTrial,
+      });
+
+    const addNudge = (userId: string, minutesFromNow: number) =>
+      env.firestore
+        .collection("users")
+        .doc(userId)
+        .collection("notificationBacklog")
+        .add({
+          title: "Coaching Nudge",
+          body: "Time for a walk",
+          timestamp: admin.firestore.Timestamp.fromDate(
+            new Date(Date.now() + minutesFromNow * 60_000),
+          ),
+          category: "nudge-llm",
+        });
+
+    const count = async (userId: string, subcollection: string) =>
+      (
+        await env.firestore
+          .collection("users")
+          .doc(userId)
+          .collection(subcollection)
+          .get()
+      ).size;
+
+    it("drops only due coaching nudges for users who left the trial", async () => {
+      const userId = "test-user-left-trial";
+      await addUser(userId, false);
+      await addNudge(userId, -30);
+      await addNudge(userId, 30);
+
+      await processNotificationBacklog();
+
+      expect(await count(userId, "notificationHistory")).to.equal(0);
+      expect(await count(userId, "notificationBacklog")).to.equal(1);
+    });
+
+    it("processes due coaching nudges for users in the trial", async () => {
+      const userId = "test-user-in-trial";
+      await addUser(userId, true);
+      await addNudge(userId, -30);
+
+      await processNotificationBacklog();
+
+      expect(await count(userId, "notificationHistory")).to.equal(1);
+      expect(await count(userId, "notificationBacklog")).to.equal(0);
     });
   });
 
