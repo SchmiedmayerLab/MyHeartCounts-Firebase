@@ -9,7 +9,7 @@ import {
   type FirestoreDataConverter,
 } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
-import { type z } from "zod";
+import { z } from "zod";
 import { type SchemaConverter } from "../../models/index.js";
 
 export class DatabaseConverter<
@@ -29,13 +29,24 @@ export class DatabaseConverter<
   // Methods
 
   fromFirestore(snapshot: DocumentSnapshot): z.output<Schema> {
-    const data = snapshot.data();
     try {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      return this.converter.schema.parse(data);
+      return this.converter.schema.parse(snapshot.data());
     } catch (error) {
+      // Documents can hold participant answers, so only paths and issue codes are logged.
+      const details =
+        error instanceof z.ZodError ?
+          error.issues
+            .map((issue) =>
+              issue.code === z.ZodIssueCode.invalid_type ?
+                `${issue.path.join(".")}: expected ${issue.expected}, received ${issue.received}`
+              : `${issue.path.join(".")}: ${issue.code}`,
+            )
+            .join("; ")
+        : error instanceof Error ? error.name
+        : typeof error;
       logger.error(
-        `DatabaseDecoder(${this.converter.schema._output}): Failed to decode object ${JSON.stringify(data)} due to ${String(error)}.`,
+        `DatabaseDecoder: Failed to decode ${snapshot.ref.path} (${details}).`,
       );
       throw error;
     }
