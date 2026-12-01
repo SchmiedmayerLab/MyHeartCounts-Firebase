@@ -8,8 +8,16 @@ import { expect } from "chai";
 import admin from "firebase-admin";
 import { DateTime } from "luxon";
 import { it, describe } from "mocha";
+import { type SinonStub } from "sinon";
 import { describeWithEmulators } from "../tests/functions/testEnvironment.js";
-import { createNudgeNotifications } from "./planNudges.js";
+import {
+  comorbidityPromptContexts,
+  higherEducationPromptContext,
+  restoreLlmCompletion,
+  schoolEducationPromptContext,
+  stubLlmCompletion,
+} from "../tests/helpers/llm.js";
+import { createNudgeNotifications, NudgeService } from "./planNudges.js";
 
 /* eslint-disable @typescript-eslint/no-unused-expressions */
 
@@ -548,6 +556,85 @@ describeWithEmulators("function: planNudges", (env) => {
           expect(localDateTime.minute).to.equal(0);
         }
       }
+    });
+  });
+
+  describe("LLM prompt personalization", () => {
+    let completion: SinonStub;
+    const service = () => new NudgeService(env.firestore);
+
+    beforeEach(() => {
+      completion = stubLlmCompletion({
+        nudges: Array.from({ length: 7 }, (_, index) => ({
+          title: `Title ${index}`,
+          body: `Body ${index}`,
+        })),
+      });
+    });
+
+    afterEach(() => {
+      restoreLlmCompletion(completion);
+    });
+
+    it("describes every comorbidity reported by the app in the prompt", async () => {
+      const { nudges, fallbackError } = await service().generateLLMNudges(
+        "prompt-user",
+        "en",
+        {
+          genderIdentity: "female",
+          comorbidities: {
+            ...Object.fromEntries(
+              Object.keys(comorbidityPromptContexts).map((key) => [key, true]),
+            ),
+            unmappedCondition: true,
+          },
+          educationUS: "bachelor",
+          stageOfChange: "f",
+          preferredNotificationTime: "18:30",
+        },
+      );
+
+      expect(fallbackError).to.equal(undefined);
+      expect(nudges.map((nudge) => nudge.title)).to.have.length(7);
+      const prompt = nudges[0].llmPrompt ?? "";
+      for (const context of Object.values(comorbidityPromptContexts)) {
+        expect(prompt).to.include(context);
+      }
+      expect(prompt).to.include(higherEducationPromptContext);
+      expect(prompt).to.include("This participant is female.");
+      expect(prompt).to.include("action stage");
+      expect(prompt).to.include("18:30");
+      expect(nudges[0].llmTokenUsage).to.deep.equal({
+        promptTokens: 100,
+        completionTokens: 50,
+        totalTokens: 150,
+      });
+      expect(nudges[1].llmPrompt).to.equal(undefined);
+    });
+
+    it("asks for plain language for participants without higher education", async () => {
+      const { nudges } = await service().generateLLMNudges(
+        "prompt-user",
+        "en",
+        {
+          comorbidities: {},
+          educationUK: "highSchool",
+        },
+      );
+
+      const prompt = nudges[0].llmPrompt ?? "";
+      expect(prompt).to.include(schoolEducationPromptContext);
+      expect(prompt).not.to.include("This participant has");
+    });
+
+    it("refuses to generate nudges without comorbidity data", async () => {
+      try {
+        await service().generateLLMNudges("prompt-user", "en", {});
+        expect.fail("expected generation to fail");
+      } catch (error) {
+        expect(String(error)).to.include("comorbidities");
+      }
+      expect(completion.called).to.equal(false);
     });
   });
 
