@@ -12,6 +12,7 @@ describe("function: processUserDeletions", () => {
   let storageStub: SinonStub;
   let getFilesStub: SinonStub;
   let deleteStub: SinonStub;
+  const originalProject = process.env.GCLOUD_PROJECT;
 
   beforeEach(() => {
     deleteStub = stub();
@@ -29,7 +30,8 @@ describe("function: processUserDeletions", () => {
 
   afterEach(() => {
     restore();
-    delete process.env.GCLOUD_PROJECT;
+    if (originalProject === undefined) delete process.env.GCLOUD_PROJECT;
+    else process.env.GCLOUD_PROJECT = originalProject;
     delete process.env.DATA_COLLECTION_BUCKET;
   });
 
