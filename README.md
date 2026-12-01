@@ -128,6 +128,14 @@ The iOS app uploads HealthKit and SensorKit data to a separate data collection b
 
 This section contains developer information to kickstart local- and cloud development using the ressources from this repository.
 
+<a href="https://loc-history.com/?repos=SchmiedmayerLab/MyHeartCounts-Firebase">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://loc-history.com/svg?repos=SchmiedmayerLab/MyHeartCounts-Firebase&theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://loc-history.com/svg?repos=SchmiedmayerLab/MyHeartCounts-Firebase&theme=light">
+    <img alt="Lines of code over time" src="https://loc-history.com/svg?repos=SchmiedmayerLab/MyHeartCounts-Firebase&theme=light" width="800">
+  </picture>
+</a>
+
 ### Infrastructure Overview
 
 To use Firebase functions for your own project or to emulate them for client applications, this section will help to give an overview of the different packages in use and how to install, build, test and launch them.
