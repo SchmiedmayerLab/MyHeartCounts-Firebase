@@ -426,7 +426,7 @@ If every retry against the LLM backend fails (e.g. the gateway is offline), the 
 #### Archived Sample Functions
 
 > [!NOTE]
-> This function has been disabled in [functions/src/index.ts](functions/src/index.ts) since 2026-05-06 to reduce costs. Uploads keep piling up in Cloud Storage in the meantime, so run [backfillArchivedLiveHealthSamples.ts](functions/src/scripts/backfillArchivedLiveHealthSamples.ts) to drain the backlog before turning it back on.
+> This function has been disabled in [functions/src/index.ts](functions/src/index.ts) since 2026-05-06 to reduce costs. Uploads keep piling up in Cloud Storage in the meantime. To turn it back on, deploy it first and then run [backfillArchivedLiveHealthSamples.ts](functions/src/scripts/backfillArchivedLiveHealthSamples.ts) with `--apply`, so the trigger picks up anything uploaded while the backlog drains. Overlap is harmless: both paths skip files that are already gone and write observations by ID.
 
 ```mermaid
 flowchart TD
@@ -586,7 +586,7 @@ flowchart TD
 #### Pending Health Sample Deletion Queue Function
 
 > [!NOTE]
-> This function has been disabled in [functions/src/index.ts](functions/src/index.ts) since 2026-05-07, together with the [archived sample function](#archived-sample-functions). Pending deletions pile up in `users/*/pendingHealthSampleDeletions` until both are turned back on.
+> This function has been disabled in [functions/src/index.ts](functions/src/index.ts) since 2026-05-07, together with the [archived sample function](#archived-sample-functions). Pending deletions pile up in `users/*/pendingHealthSampleDeletions` in the meantime. Turn it back on only after the archived sample function is live again and its backfill has finished, since a queued deletion whose target document is still missing is retried for 48 hours and then dropped.
 
 ```mermaid
 flowchart TD
