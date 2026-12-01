@@ -8,8 +8,6 @@ import { type AuthData } from "firebase-functions/v2/tasks";
 import { Lazy } from "../../models/index.js";
 import { Credential } from "../credential/credential.js";
 import { FirestoreService } from "../database/firestoreService.js";
-import { DatabaseHistoryService } from "../history/databaseHistoryService.js";
-import { type HistoryService } from "../history/historyService.js";
 import {
   DietScoreCalculator,
   DietScoringQuestionnaireResponseService,
@@ -30,7 +28,6 @@ import {
 } from "../questionnaireResponse/who5ScoringService.js";
 import { DebugDataService } from "../seeding/debugData/debugDataService.js";
 import { StaticDataService } from "../seeding/staticData/staticDataService.js";
-// eslint-disable-next-line import-x/no-cycle -- TriggerServiceImpl requires ServiceFactory for dependency injection, creating a necessary cycle between factory and service implementation
 import {
   TriggerServiceImpl,
   type TriggerService,
@@ -63,10 +60,6 @@ export class DefaultServiceFactory implements ServiceFactory {
         this.databaseService.value,
         this.storage.value,
       ),
-  );
-
-  private readonly historyService = new Lazy(
-    () => new DatabaseHistoryService(this.databaseService.value),
   );
 
   private readonly questionnaireResponseService = new Lazy(
@@ -129,10 +122,6 @@ export class DefaultServiceFactory implements ServiceFactory {
 
   staticData(): StaticDataService {
     return this.staticDataService.value;
-  }
-
-  history(): HistoryService {
-    return this.historyService.value;
   }
 
   // Methods - Questionnaires
