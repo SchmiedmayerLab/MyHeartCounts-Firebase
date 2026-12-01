@@ -6,7 +6,11 @@
 import { Completions } from "openai/resources/chat/completions";
 import { stub, type SinonStub } from "sinon";
 
+const llmEnvKeys = ["LLM_API_KEY", "LLM_API_BASE_URL"];
+let originalLlmEnv: Array<string | undefined> = [];
+
 export const stubLlmCompletion = (content: unknown): SinonStub => {
+  originalLlmEnv = llmEnvKeys.map((key) => process.env[key]);
   process.env.LLM_API_KEY = "test-key";
   process.env.LLM_API_BASE_URL = "http://127.0.0.1:9/v1";
   return stub(Completions.prototype, "create").resolves({
@@ -18,8 +22,11 @@ export const stubLlmCompletion = (content: unknown): SinonStub => {
 
 export const restoreLlmCompletion = (completion: SinonStub) => {
   completion.restore();
-  delete process.env.LLM_API_KEY;
-  delete process.env.LLM_API_BASE_URL;
+  llmEnvKeys.forEach((key, index) => {
+    const value = originalLlmEnv[index];
+    if (value === undefined) Reflect.deleteProperty(process.env, key);
+    else process.env[key] = value;
+  });
 };
 
 export const comorbidityPromptContexts: Record<string, string> = {
