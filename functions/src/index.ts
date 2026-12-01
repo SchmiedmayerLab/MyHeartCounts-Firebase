@@ -51,7 +51,7 @@ export * from "./functions/onUserDocumentSnapshot.js";
 export * from "./functions/deleteHealthSamples.js";
 // Temporarily disabled 2026-05-06 for cost reduction.
 // During the freeze, uploads accumulate at users/*/liveHealthSamples/** in GCS.
-// Storage finalize triggers do NOT fire retroactively, so before re-enabling
+// Storage finalize triggers do NOT fire retroactively, so right after re-enabling
 // we MUST run scripts/backfillArchivedLiveHealthSamples.ts to drain the backlog.
 // export * from "./functions/onArchivedLiveHealthSampleUploaded.js";
 export * from "./functions/markAccountForDeletion.js";
