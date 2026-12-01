@@ -126,7 +126,7 @@ The iOS app uploads HealthKit and SensorKit data to a separate data collection b
 
 ## Development
 
-This section contains developer information to kickstart local- and cloud development using the ressources from this repository.
+This section contains developer information to kickstart local- and cloud development using the resources from this repository.
 
 <a href="https://loc-history.com/?repos=SchmiedmayerLab/MyHeartCounts-Firebase">
   <picture>
@@ -138,23 +138,23 @@ This section contains developer information to kickstart local- and cloud develo
 
 ### Infrastructure Overview
 
-To use Firebase functions for your own project or to emulate them for client applications, this section will help to give an overview of the different packages in use and how to install, build, test and launch them.
+To use Firebase functions for your own project or to emulate them for client applications, this section will help to give an overview of the functions package and how to install, build, test and launch them.
 
-This repository contains one additional package:
+This repository contains one package:
 
 - The package located in [functions](functions) contains the Firebase functions and services that are called from these functions.
 
 ### Project Scripts
 
-To make this structure simpler to use, we provide different scripts as part of the [package.json](package.json) file in the root directory of this repository. The file ensures execution order between the two packages. We only document the scripts located in this file, since they cover the most common use cases, feel free to have a look at the individual package.json files of the respective packages to get a deeper understanding and more package-focused operations.
+To make this structure simpler to use, we provide different scripts as part of the [package.json](package.json) file in the root directory of this repository. These scripts forward to the [functions](functions) package. We only document the scripts located in this file, since they cover the most common use cases, feel free to have a look at [functions/package.json](functions/package.json) for more package-focused operations.
 
 |Command|Purpose|
 |-|-|
-|`npm run install`|Installs dependencies (incl. dev dependencies) for both packages.|
-|`npm run clean`|Cleans existing build artifacts for both packages.|
-|`npm run build`|Builds both packages. If you have added or removed files in one of the packages, make sure to clean before using this command.|
-|`npm run lint`|Lints both packages. Make sure to build before using this command. You may want to append `:fix` to fix existing issues automatically or `:strict` to make sure the command does not succeed with existing warnings or errors.|
-|`npm run prepare`|Combines cleaning, installing and building both packages.|
+|`npm run install`|Installs dependencies (incl. dev dependencies) for the functions package.|
+|`npm run clean`|Cleans existing build artifacts of the functions package.|
+|`npm run build`|Builds the functions package. If you have added or removed files, make sure to clean before using this command.|
+|`npm run lint`|Lints the functions package. Make sure to build before using this command. You may want to append `:fix` to fix existing issues automatically or `:strict` to make sure the command does not succeed with existing warnings or errors.|
+|`npm run prepare`|Combines cleaning, installing and building the functions package.|
 |`npm run test:ci`|Tests the Firebase functions with emulators running and with test coverage collection active.|
 |`npm run serve:seeded`|Starts up the relevant emulators for My Heart Counts and seeds them. Make sure to build the project first before executing this command.|
 |`npm run deploy:datacollection-rules`|Deploys the storage rules of the [data collection bucket](#data-collection-bucket). Append `-- --project <project-id>`.|
@@ -171,7 +171,7 @@ This can be especially useful if you're using an operating system like Windows, 
 
 ### Testing
 
-We aim for 70% test covarage in this project. Please be sure to rebuild the project after making changes by running `npm run prepare` or `npm run build` before executing `npm run test:ci`.
+We aim for 70% test coverage in this project. Please be sure to rebuild the project after making changes by running `npm run prepare` or `npm run build` before executing `npm run test:ci`.
 
 ### Labels / Development Naming Conventions
 
@@ -258,7 +258,7 @@ For this study, we choose to have three environments to test, stage and then run
 
 ### Data Flows
 
-#### Questionaire Processing
+#### Questionnaire Processing
 
 ```mermaid
 flowchart TD
@@ -425,6 +425,9 @@ If every retry against the LLM backend fails (e.g. the gateway is offline), the 
 
 #### Archived Sample Functions
 
+> [!NOTE]
+> This function has been disabled in [functions/src/index.ts](functions/src/index.ts) since 2026-05-06 to reduce costs. Uploads keep piling up in Cloud Storage in the meantime. To turn it back on, deploy it first and then run [backfillArchivedLiveHealthSamples.ts](functions/src/scripts/backfillArchivedLiveHealthSamples.ts) with `--apply`, so the trigger picks up anything uploaded while the backlog drains. Overlap is harmless: both paths skip files that are already gone and write observations by ID.
+
 ```mermaid
 flowchart TD
     A[File upload event] -->|users/USER-ID/liveHealthSamples/filename| B[Extract userId from path]
@@ -581,6 +584,9 @@ flowchart TD
 ```
 
 #### Pending Health Sample Deletion Queue Function
+
+> [!NOTE]
+> This function has been disabled in [functions/src/index.ts](functions/src/index.ts) since 2026-05-07, together with the [archived sample function](#archived-sample-functions). Pending deletions pile up in `users/*/pendingHealthSampleDeletions` in the meantime. Turn it back on only after the archived sample function is live again and its backfill has finished, since a queued deletion whose target document is still missing is retried for 48 hours and then dropped.
 
 ```mermaid
 flowchart TD
