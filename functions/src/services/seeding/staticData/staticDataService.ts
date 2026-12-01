@@ -14,7 +14,7 @@ export class StaticDataService extends SeedingService {
   // Constructor
 
   constructor(databaseService: DatabaseService) {
-    super({ useIndicesAsKeys: true, path: "./data/" });
+    super({ useIndicesAsKeys: true });
     this.databaseService = databaseService;
   }
 
