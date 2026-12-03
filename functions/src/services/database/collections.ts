@@ -63,6 +63,15 @@ export class CollectionsService {
       .withConverter(new DatabaseConverter(fhirObservationConverter.value));
   }
 
+  // The same collection as `userHealthObservations`, without decoding: for reading documents written by any app version
+  // as they are stored, e.g. with their original UTC offsets.
+  userHealthObservationDocuments(userId: string, collectionName: string) {
+    return this.firestore
+      .collection("users")
+      .doc(userId)
+      .collection(collectionName);
+  }
+
   // A monthly stats document; `month` is its `YYYY-MM` id.
   userStatsMonth(userId: string, metric: string, month: string) {
     return this.firestore
