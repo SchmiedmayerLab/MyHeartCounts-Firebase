@@ -110,16 +110,3 @@ export const getWho5ObservationConfig = (): QuestionnaireObservationConfig => ({
   display: "WHO-5 Well-Being Score",
   unit: QuantityUnit.score,
 });
-
-export const getLdlObservationConfig = (): QuestionnaireObservationConfig => ({
-  customCode: MhcSampleTypeCode.bloodLipidMeasurement,
-  display: "LDL Cholesterol",
-  unit: QuantityUnit.mg_dL,
-});
-
-export const getHbA1cObservationConfig =
-  (): QuestionnaireObservationConfig => ({
-    customCode: MhcSampleTypeCode.bloodGlucoseA1c,
-    display: "Hemoglobin A1c",
-    unit: QuantityUnit.percent_hba1c,
-  });

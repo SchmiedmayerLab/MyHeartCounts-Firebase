@@ -63,7 +63,7 @@ My Heart Counts Firebase makes extensive usage of both the Firestore Database (N
 |`/users/{USER-ID}/SensorKitObservations_deviceUsageReport/{UUID}`|Debug Info about Sensor Kit Hardware Environment|FHIR Observation for custom MHC sample|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
 |`/users/{USER-ID}/HealthObservations_{HEALTHKIT.IDENTIFIER}/{UUID}`|FHIR Observation for given health kit type|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
 |`/users/{USER-ID}/HealthObservations_{SENSORKIT.IDENTIFIER}/{Timestamp}`|FHIR Observation for given sensor kit type|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
-|`/users/{USER-ID}/stats/{METRIC}/months/{YYYY-MM}`|Monthly health statistics, one entry array per source. The app writes the `com.apple.HealthKit` source; the server writes the `questionnaire` source from the dashboard entry questionnaires (see [Dashboard Entry Questionnaires](#dashboard-entry-questionnaires))|`version`, `metric`, and one of `hourly`, `daily`, `sessions`, `samples`; see the User Data Statistics section of the iOS app's `docs/MHCDataSpec.md`|
+|`/users/{USER-ID}/stats/{METRIC}/months/{YYYY-MM}`|Monthly health statistics, one entry array per source. The app writes the `com.apple.HealthKit` source; the server writes the `questionnaire` source from the dashboard entry and HeartRisk questionnaires (see [Dashboard Entry Questionnaires](#dashboard-entry-questionnaires)), and the `legacy-observation` source for LDL cholesterol and HbA1c values that app versions up to 4.0.x write themselves (see [LDL Cholesterol and HbA1c](#ldl-cholesterol-and-hba1c))|`version`, `metric`, and one of `hourly`, `daily`, `sessions`, `samples`; see the User Data Statistics section of the iOS app's `docs/MHCDataSpec.md`|
 
 #### User Document Fields
 
@@ -273,10 +273,11 @@ flowchart TD
     F -->|Iterates through components| G[DietScoringService]
     F -->|Iterates through components| H[NicotineScoringService]
     F -->|Iterates through components| I[HeartRiskNicotineScoringService]
-    F -->|Iterates through components| J[HeartRiskLdlParsingService]
+    F -->|Iterates through components| J[HeartRiskLdlParsingService, HeartRiskHbA1cParsingService]
     F -->|Iterates through components| DE[DashboardEntryService]
     E -->|Iterates through components| DE
-    DE -->|Extracts entered values| DS[users/USER-ID/stats/METRIC/months/YYYY-MM, HealthObservations_LDL/HbA1c]
+    E -->|Iterates through components| J
+    DE -->|Extracts entered values| DS[users/USER-ID/stats/METRIC/months/YYYY-MM]
 
     G -->|Checks questionnaire URL| K{Matches Diet questionnaire?}
     K -->|Yes| L[Calculate Diet Score]
@@ -290,19 +291,19 @@ flowchart TD
     Q -->|Yes| R[Process Heart Risk Nicotine]
     Q -->|No| S[Skip - Return false]
 
-    J -->|Checks questionnaire URL| T{Matches LDL questionnaire?}
-    T -->|Yes| U[Parse LDL values]
+    J -->|Checks questionnaire URL| T{Matches HeartRisk questionnaire?}
+    T -->|Yes| U[Parse LDL and HbA1c values]
     T -->|No| V[Skip - Return false]
 
     L -->|Score calculated| W[Create FHIR Observation]
     O -->|Convert to score 0-4| X[Create FHIR Observation]
     R -->|Process data| Y[Create FHIR Observation]
-    U -->|Parse cholesterol data| Z[Create FHIR Observation]
+    U -->|Reconcile against the current response| Z[Stats entries]
 
     W -->|Store in Firestore| AA[users/USER-ID/HealthObservations_MHCCustomSampleTypeDietMEPAScore]
     X -->|Store in Firestore| AB[users/USER-ID/HealthObservations_MHCCustomSampleTypeNicotineExposure]
     Y -->|Store in Firestore| AC[users/USER-ID/HealthObservations_MHCCustomSampleTypeHeartRiskNicotine]
-    Z -->|Store in Firestore| AD[users/USER-ID/HealthObservations_MHCCustomSampleTypeLDL]
+    Z -->|Store in Firestore| AD[users/USER-ID/stats/ldl-cholesterol,hba1c/months/YYYY-MM]
 
     AA --> AE[Log Success]
     AB --> AE
@@ -346,12 +347,20 @@ flowchart TD
 
 Participants enter blood pressure, blood glucose readings, HbA1c, weight and height or BMI, and LDL cholesterol on the Heart Health Dashboard through questionnaires the app generates, with the canonical URLs `https://myheartcounts.stanford.edu/fhir/survey/dashboardEntry/{bloodPressure,bloodGlucose,bodyMassIndex,bloodLipids}`. `DashboardEntryService` extracts the entered values from their responses into what the dashboard reads, on iOS and Android alike:
 
-- Blood pressure, blood glucose readings, weight, height, and BMI go into the monthly stats documents, under the `questionnaire` source, in the stats documents' units (`mmHg`, `mg/dL`, `kg`, `cm`, `count`), and in the participant's local calendar month (the offset of the answered measurement date).
-- LDL cholesterol and HbA1c go into `HealthObservations_MHCCustomSampleTypeBloodLipidMeasurement` and `HealthObservations_MHCCustomSampleTypeBloodGlucoseA1c`, with an id derived from the response's id.
+- Every value goes into the monthly stats documents, under the `questionnaire` source, in the stats documents' units (blood pressure in `mmHg`, blood glucose readings in `mg/dL`, HbA1c in `%`, weight in `kg`, height in `cm`, BMI in `count`, LDL cholesterol in `mg/dL`), and in the participant's local calendar month (the offset of the answered measurement date).
 - Every event reconciles against the response document as it is now, so a late or repeated trigger event changes nothing: deleting a response removes what was extracted from it, and rewriting it with other answers replaces it.
 - The app also saves the HealthKit-typed values into the Health app, tagged with the response's id (metadata key `MHCQuestionnaireResponseID`); its HealthKit stats skip these samples, so that each value appears once.
 
 The questionnaires' linkIds, answer codes, and unit codes are a contract with the app (`DashboardEntryQuestionnaire` in the iOS app).
+
+#### LDL Cholesterol and HbA1c
+
+LDL cholesterol (metric `ldl-cholesterol`, in `mg/dL`) and HbA1c (metric `hba1c`, in NGSP percentage points: `6.5` for 6.5 %) live in the monthly stats documents, with one `{date, unit, value}` entry per value. Two kinds of values get there:
+
+- Values participants answer in a questionnaire, under the `questionnaire` source: `DashboardEntryService` extracts the dashboard entries, and `HeartRiskLdlParsingService` and `HeartRiskHbA1cParsingService` extract the HeartRisk questionnaire's answers, dated when the response was authored (in UTC). All three reconcile every event against the current response, like the dashboard entries above: handling a response again changes nothing, and deleting it removes its values.
+- Values app versions up to 4.0.x write into `HealthObservations_MHCCustomSampleTypeBloodLipidMeasurement` and `HealthObservations_MHCCustomSampleTypeBloodGlucoseA1c` themselves, under the `legacy-observation` source: `onUserLegacyLdlObservationWritten` and `onUserLegacyHbA1cObservationWritten` mirror each such observation (keeping the UTC offset it was written with). Observations the server derived from a questionnaire response (`derivedFrom` a `QuestionnaireResponse`) are left to the response's extraction. Deleting an observation keeps its entry: no app version can delete these values. Remove both functions once no supported app version writes these collections.
+
+The server writes no `HealthObservations_*` documents for these values any more. [migrateLabValuesToStats.ts](functions/src/scripts/migrateLabValuesToStats.ts) moves the existing ones: it extracts every participant's HeartRisk and dashboard entry responses again, and mirrors the observations app versions wrote. It is idempotent and a dry run by default. Rollout order: deploy the functions, run the script with `--apply`, then release the app version that reads these values from the stats documents. Its `--delete-observations` mode deletes the migrated observations afterwards; run it only once no supported app version reads these collections any more.
 
 #### User Signup Blocking Function
 

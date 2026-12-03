@@ -29,6 +29,7 @@ import {
 } from "../questionnaireResponse/who5ScoringService.js";
 import { DebugDataService } from "../seeding/debugData/debugDataService.js";
 import { StaticDataService } from "../seeding/staticData/staticDataService.js";
+import { LegacyObservationStatsService } from "../stats/legacyObservationStatsService.js";
 import {
   TriggerServiceImpl,
   type TriggerService,
@@ -96,6 +97,13 @@ export class DefaultServiceFactory implements ServiceFactory {
       ]),
   );
 
+  private readonly legacyObservationStatsService = new Lazy(
+    () =>
+      new LegacyObservationStatsService({
+        databaseService: this.databaseService.value,
+      }),
+  );
+
   private readonly staticDataService = new Lazy(
     () => new StaticDataService(this.databaseService.value),
   );
@@ -132,6 +140,12 @@ export class DefaultServiceFactory implements ServiceFactory {
 
   questionnaireResponse(): QuestionnaireResponseService {
     return this.questionnaireResponseService.value;
+  }
+
+  // Methods - Stats
+
+  legacyObservationStats(): LegacyObservationStatsService {
+    return this.legacyObservationStatsService.value;
   }
 
   // Methods - Trigger
