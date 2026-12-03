@@ -63,6 +63,17 @@ export class CollectionsService {
       .withConverter(new DatabaseConverter(fhirObservationConverter.value));
   }
 
+  // A monthly stats document; `month` is its `YYYY-MM` id.
+  userStatsMonth(userId: string, metric: string, month: string) {
+    return this.firestore
+      .collection("users")
+      .doc(userId)
+      .collection("stats")
+      .doc(metric)
+      .collection("months")
+      .doc(month);
+  }
+
   pendingHealthSampleDeletions(userId: string) {
     return this.firestore
       .collection("users")
