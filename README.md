@@ -349,6 +349,7 @@ Participants enter blood pressure, blood glucose readings, HbA1c, weight and hei
 - Blood pressure, blood glucose readings, weight, height, and BMI go into the monthly stats documents, under the `questionnaire` source, in the stats documents' units (`mmHg`, `mg/dL`, `kg`, `cm`, `count`), and in the participant's local calendar month (the offset of the answered measurement date).
 - LDL cholesterol and HbA1c go into `HealthObservations_MHCCustomSampleTypeBloodLipidMeasurement` and `HealthObservations_MHCCustomSampleTypeBloodGlucoseA1c`, with an id derived from the response's id.
 - Every event reconciles against the response document as it is now, so a late or repeated trigger event changes nothing: deleting a response removes what was extracted from it, and rewriting it with other answers replaces it.
+- When a participant deletes an entry, the app sets the response's `status` to `entered-in-error`: the response stays as the record of what was entered, and the service removes what it extracted from it, as for a deleted response.
 - The app also saves the HealthKit-typed values into the Health app, tagged with the response's id (metadata key `MHCQuestionnaireResponseID`); its HealthKit stats skip these samples, so that each value appears once.
 
 The questionnaires' linkIds, answer codes, and unit codes are a contract with the app (`DashboardEntryQuestionnaire` in the iOS app).
