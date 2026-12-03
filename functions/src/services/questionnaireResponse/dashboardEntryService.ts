@@ -46,6 +46,9 @@ export const dashboardEntryQuestionnaireUrl = (
 // The source under which the extracted values are stored in the stats documents.
 export const dashboardEntryStatsSourceId = "questionnaire";
 
+// The `QuestionnaireResponse.status` the app sets when the participant deletes an entry.
+const enteredInErrorStatus = "entered-in-error";
+
 type StatsEntry = Record<string, string | number | boolean>;
 
 interface StatsEntryWrite {
@@ -100,7 +103,8 @@ const ldlMilligramsPerDeciliter = {
 // - blood pressure, blood glucose readings, weight, height, and BMI into the monthly stats documents, under the
 //   `questionnaire` source; the app's HealthKit stats skip the samples it saves for these entries;
 // - LDL cholesterol and HbA1c into their `HealthObservations_*` collections.
-// Handling a response again changes nothing, and deleting a response removes what was extracted from it.
+// Handling a response again changes nothing, and deleting a response, or marking it `entered-in-error` (as the app does when
+// the participant deletes the entry), removes what was extracted from it.
 export class DashboardEntryQuestionnaireResponseService extends QuestionnaireResponseService {
   private readonly databaseService: DatabaseService;
 
@@ -138,6 +142,15 @@ export class DashboardEntryQuestionnaireResponseService extends QuestionnaireRes
     }
     await this.reconcile(userId, response.id, [response]);
     return true;
+  }
+
+  // Whether the response stands for entries: a response marked `entered-in-error` stays as the record of what the participant
+  // entered, but stands for nothing.
+  private standsForEntries(response: FHIRQuestionnaireResponse): boolean {
+    return (
+      this.targetsDashboardEntryQuestionnaire(response) &&
+      response.status !== enteredInErrorStatus
+    );
   }
 
   private targetsDashboardEntryQuestionnaire(
@@ -306,10 +319,7 @@ export class DashboardEntryQuestionnaireResponseService extends QuestionnaireRes
         );
         const current = snapshot.exists ? snapshot.data() : undefined;
         const add =
-          (
-            current !== undefined &&
-            this.targetsDashboardEntryQuestionnaire(current)
-          ) ?
+          current !== undefined && this.standsForEntries(current) ?
             this.extract({
               id: questionnaireResponseId,
               path: snapshot.ref.path,

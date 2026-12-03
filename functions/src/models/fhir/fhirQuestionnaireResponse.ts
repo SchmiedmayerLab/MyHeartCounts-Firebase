@@ -116,6 +116,8 @@ export const fhirQuestionnaireResponseConverter = new Lazy(
               .array(),
           ),
           questionnaire: z.string(),
+          // lenient: a status this model doesn't know must not make the response unreadable
+          status: optionalish(z.string()),
         })
         .transform((values) => new FHIRQuestionnaireResponse(values)),
       encode: (object) => ({
@@ -126,6 +128,7 @@ export const fhirQuestionnaireResponseConverter = new Lazy(
             fhirQuestionnaireResponseItemConverter.value.encode,
           ) ?? null,
         questionnaire: object.questionnaire,
+        ...(object.status !== undefined ? { status: object.status } : {}),
       }),
     }),
 );
@@ -145,6 +148,9 @@ export class FHIRQuestionnaireResponse extends FHIRResource {
   readonly authored: Date;
   readonly item?: FHIRQuestionnaireResponseItem[];
   readonly questionnaire: string;
+  // The FHIR `QuestionnaireResponse.status`; the app marks a dashboard entry's response `entered-in-error` when the participant
+  // deletes the entry.
+  readonly status?: string;
 
   // Constructor
 
@@ -153,12 +159,14 @@ export class FHIRQuestionnaireResponse extends FHIRResource {
       authored: Date;
       item?: FHIRQuestionnaireResponseItem[];
       questionnaire: string;
+      status?: string;
     },
   ) {
     super(input);
     this.authored = input.authored;
     this.item = input.item;
     this.questionnaire = input.questionnaire;
+    this.status = input.status;
   }
 
   // Computed Properties
