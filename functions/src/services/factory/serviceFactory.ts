@@ -8,6 +8,7 @@ import { type Credential } from "../credential/credential.js";
 import { type QuestionnaireResponseService } from "../questionnaireResponse/questionnaireResponseService.js";
 import { type DebugDataService } from "../seeding/debugData/debugDataService.js";
 import { type StaticDataService } from "../seeding/staticData/staticDataService.js";
+import { type LegacyObservationStatsService } from "../stats/legacyObservationStatsService.js";
 import { type TriggerService } from "../trigger/triggerService.js";
 import { type UserService } from "../user/userService.js";
 
@@ -25,6 +26,10 @@ export interface ServiceFactory {
   // Questionnaires
 
   questionnaireResponse(): QuestionnaireResponseService;
+
+  // Stats
+
+  legacyObservationStats(): LegacyObservationStatsService;
 
   // Trigger
 
