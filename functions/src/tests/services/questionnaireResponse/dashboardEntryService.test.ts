@@ -11,6 +11,7 @@ import {
   type FHIRObservation,
   type FHIRQuestionnaireResponse,
 } from "../../../models/index.js";
+import { CollectionsService } from "../../../services/database/collections.js";
 import { FirestoreService } from "../../../services/database/firestoreService.js";
 import { DashboardEntryQuestionnaireResponseService } from "../../../services/questionnaireResponse/dashboardEntryService.js";
 import {
@@ -70,11 +71,38 @@ const makeService = () => {
     databaseService.getQuery<FHIRObservation>((collections) =>
       collections.userHealthObservations(testUserId, collection),
     );
-  const handle = (id: string, content: FHIRQuestionnaireResponse) =>
-    service.handle(testUserId, questionnaireResponseDocument(id, content), {
-      isNew: true,
-    });
-  return { firestore, service, statsDocument, observations, handle };
+  const responses = new CollectionsService(
+    firestore as unknown as Firestore,
+  ).userQuestionnaireResponses(testUserId);
+  // Writes the response, and handles the write event.
+  const handle = async (id: string, content: FHIRQuestionnaireResponse) => {
+    await responses.doc(id).set(content);
+    return service.handle(
+      testUserId,
+      questionnaireResponseDocument(id, content),
+      { isNew: true },
+    );
+  };
+  // Deletes the response, and handles the deletion event.
+  const handleDeletion = async (
+    id: string,
+    content: FHIRQuestionnaireResponse,
+  ) => {
+    await responses.doc(id).delete();
+    return service.handleDeletion(
+      testUserId,
+      questionnaireResponseDocument(id, content),
+    );
+  };
+  return {
+    firestore,
+    service,
+    responses,
+    statsDocument,
+    observations,
+    handle,
+    handleDeletion,
+  };
 };
 
 describe("DashboardEntryQuestionnaireResponseService", () => {
@@ -251,7 +279,7 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
   });
 
   it("removes what it extracted when the response is deleted", async () => {
-    const { firestore, service, handle, statsDocument, observations } =
+    const { firestore, handle, handleDeletion, statsDocument, observations } =
       makeService();
     const healthKitEntry = {
       date: "2026-08-10T08:41:00-07:00",
@@ -279,18 +307,8 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
     await handle("r2", ldl);
     expect(await observations(ldlCollection)).to.have.length(1);
 
-    expect(
-      await service.handleDeletion(
-        testUserId,
-        questionnaireResponseDocument("r1", bmi),
-      ),
-    ).to.equal(true);
-    expect(
-      await service.handleDeletion(
-        testUserId,
-        questionnaireResponseDocument("r2", ldl),
-      ),
-    ).to.equal(true);
+    expect(await handleDeletion("r1", bmi)).to.equal(true);
+    expect(await handleDeletion("r2", ldl)).to.equal(true);
     expect(statsDocument("weight", "2026-08")?.samples).to.deep.equal({
       [healthKitSource]: [healthKitEntry],
     });
@@ -298,8 +316,37 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
     expect(await observations(ldlCollection)).to.have.length(0);
   });
 
+  it("restores nothing when a deleted response's write event arrives again", async () => {
+    const { service, handle, handleDeletion, statsDocument, observations } =
+      makeService();
+    const bloodPressure = entryResponse("bloodPressure", "r1", [
+      quantity("systolic", 130, "mm[Hg]"),
+      quantity("diastolic", 85, "mm[Hg]"),
+    ]);
+    const ldl = entryResponse("bloodLipids", "r2", [
+      quantity("ldl", 120, "mg/dL"),
+    ]);
+    await handle("r1", bloodPressure);
+    await handle("r2", ldl);
+    await handleDeletion("r1", bloodPressure);
+    await handleDeletion("r2", ldl);
+    // Firestore may deliver a trigger event late, or more than once.
+    await service.handle(
+      testUserId,
+      questionnaireResponseDocument("r1", bloodPressure),
+      { isNew: true },
+    );
+    await service.handle(testUserId, questionnaireResponseDocument("r2", ldl), {
+      isNew: true,
+    });
+    expect(statsDocument("blood-pressure", "2026-08")?.samples).to.deep.equal(
+      {},
+    );
+    expect(await observations(ldlCollection)).to.have.length(0);
+  });
+
   it("replaces what it extracted when a response is rewritten with other answers", async () => {
-    const { service, statsDocument } = makeService();
+    const { service, responses, statsDocument } = makeService();
     const before = entryResponse("bloodPressure", "r1", [
       quantity("systolic", 130, "mm[Hg]"),
       quantity("diastolic", 85, "mm[Hg]"),
@@ -308,15 +355,23 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
       quantity("systolic", 125, "mm[Hg]"),
       quantity("diastolic", 80, "mm[Hg]"),
     ]);
+    await responses.doc("r1").set(before);
     await service.handle(
       testUserId,
       questionnaireResponseDocument("r1", before),
       { isNew: true },
     );
+    await responses.doc("r1").set(after);
     await service.handle(
       testUserId,
       questionnaireResponseDocument("r1", after),
       { isNew: false, previous: questionnaireResponseDocument("r1", before) },
+    );
+    // the first write's event, delivered late, doesn't bring the old answers back
+    await service.handle(
+      testUserId,
+      questionnaireResponseDocument("r1", before),
+      { isNew: true },
     );
     expect(
       statsDocument("blood-pressure", "2026-08")?.samples.questionnaire,

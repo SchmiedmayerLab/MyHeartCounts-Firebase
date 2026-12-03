@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 
 import { createHash } from "crypto";
+import { type Transaction } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { DateTime } from "luxon";
 import {
@@ -13,6 +14,7 @@ import {
   mhcSampleTypeCollection,
   MhcSampleTypeCode,
 } from "../../models/index.js";
+import { type CollectionsService } from "../database/collections.js";
 import {
   type DatabaseService,
   type Document,
@@ -118,18 +120,11 @@ export class DashboardEntryQuestionnaireResponseService extends QuestionnaireRes
     if (!this.targetsDashboardEntryQuestionnaire(response.content)) {
       return false;
     }
-    const current = this.extract(response);
     // A response that was rewritten with different answers no longer stands for what was extracted from the old ones.
-    const previous =
-      (
-        options.previous !== undefined &&
-        this.targetsDashboardEntryQuestionnaire(options.previous.content)
-      ) ?
-        this.extract(options.previous)
-      : { stats: [], observations: [] };
-    await this.apply(userId, { add: current, remove: previous });
-    logger.info(
-      `DashboardEntryService: Extracted ${current.stats.length} stats entries and ${current.observations.length} observations from questionnaire response ${response.id} of user ${userId}`,
+    await this.reconcile(
+      userId,
+      response.id,
+      [response, options.previous].filter((stale) => stale !== undefined),
     );
     return true;
   }
@@ -141,13 +136,7 @@ export class DashboardEntryQuestionnaireResponseService extends QuestionnaireRes
     if (!this.targetsDashboardEntryQuestionnaire(response.content)) {
       return false;
     }
-    await this.apply(userId, {
-      add: { stats: [], observations: [] },
-      remove: this.extract(response),
-    });
-    logger.info(
-      `DashboardEntryService: Removed what was extracted from deleted questionnaire response ${response.id} of user ${userId}`,
-    );
+    await this.reconcile(userId, response.id, [response]);
     return true;
   }
 
@@ -298,7 +287,56 @@ export class DashboardEntryQuestionnaireResponseService extends QuestionnaireRes
 
   // Writing
 
+  // Makes what was extracted from a response match the response document as it is now.
+  //
+  // Firestore triggers can arrive late, repeated, or out of order, so an event's own snapshot of the response may be
+  // outdated: what the event's snapshots (and a rewritten response's previous version) stand for is removed, and what
+  // the current document stands for, if it still exists, is added.
+  private async reconcile(
+    userId: string,
+    questionnaireResponseId: string,
+    eventResponses: Array<Document<FHIRQuestionnaireResponse>>,
+  ): Promise<void> {
+    await this.databaseService.runTransaction(
+      async (collections, transaction) => {
+        const snapshot = await transaction.get(
+          collections
+            .userQuestionnaireResponses(userId)
+            .doc(questionnaireResponseId),
+        );
+        const current = snapshot.exists ? snapshot.data() : undefined;
+        const add =
+          (
+            current !== undefined &&
+            this.targetsDashboardEntryQuestionnaire(current)
+          ) ?
+            this.extract({
+              id: questionnaireResponseId,
+              path: snapshot.ref.path,
+              lastUpdate: new Date(),
+              content: current,
+            })
+          : { stats: [], observations: [] };
+        const stale = eventResponses
+          .filter((response) =>
+            this.targetsDashboardEntryQuestionnaire(response.content),
+          )
+          .map((response) => this.extract(response));
+        const remove: Extraction = {
+          stats: stale.flatMap((extraction) => extraction.stats),
+          observations: stale.flatMap((extraction) => extraction.observations),
+        };
+        await this.apply(collections, transaction, userId, { add, remove });
+        logger.info(
+          `DashboardEntryService: Questionnaire response ${questionnaireResponseId} of user ${userId} ${current === undefined ? "no longer exists" : "exists"}; it stands for ${add.stats.length} stats entries and ${add.observations.length} observations`,
+        );
+      },
+    );
+  }
+
   private async apply(
+    collections: CollectionsService,
+    transaction: Transaction,
     userId: string,
     changes: { add: Extraction; remove: Extraction },
   ): Promise<void> {
@@ -326,94 +364,90 @@ export class DashboardEntryQuestionnaireResponseService extends QuestionnaireRes
       changes.add.observations.map((write) => write.observationId),
     );
 
-    await this.databaseService.runTransaction(
-      async (collections, transaction) => {
-        const documents = Array.from(months.values()).map((month) => ({
-          ...month,
-          ref: collections.userStatsMonth(userId, month.metric, month.month),
-        }));
-        // A transaction reads everything before it writes anything.
-        const snapshots = await Promise.all(
-          documents.map((document) => transaction.get(document.ref)),
-        );
-        documents.forEach((document, index) => {
-          const snapshot = snapshots[index];
-          const data =
-            snapshot.exists ?
-              (snapshot.data() as Record<string, unknown>)
-            : undefined;
-          const samples =
-            (data?.samples as Record<string, unknown> | undefined) ?? {};
-          const stored = samples[dashboardEntryStatsSourceId];
-          const before = Array.isArray(stored) ? (stored as StatsEntry[]) : [];
-          // An entry that is both removed and added (a response rewritten with the same answers) stays where it is.
-          const added = new Set(document.add.map(canonicalJSON));
-          const removed = new Set(
-            document.remove.map(canonicalJSON).filter((key) => !added.has(key)),
-          );
-          const entries = before.filter(
-            (entry) => !removed.has(canonicalJSON(entry)),
-          );
-          for (const entry of document.add) {
-            if (
-              !entries.some(
-                (existing) => canonicalJSON(existing) === canonicalJSON(entry),
-              )
-            ) {
-              entries.push(entry);
-            }
-          }
-          if (
-            entries.length === before.length &&
-            entries.every(
-              (entry, i) => canonicalJSON(entry) === canonicalJSON(before[i]),
-            )
-          ) {
-            return;
-          }
-          // Only this source's entries change; the transaction keeps every other source's entries as they were read.
-          const updatedSamples: Record<string, unknown> = Object.fromEntries(
-            Object.entries(samples).filter(
-              ([source]) => source !== dashboardEntryStatsSourceId,
-            ),
-          );
-          if (entries.length > 0) {
-            updatedSamples[dashboardEntryStatsSourceId] = entries;
-          }
-          transaction.set(document.ref, {
-            ...(data ?? {}),
-            version: 0,
-            metric: document.metric,
-            samples: updatedSamples,
-          });
-        });
-
-        for (const write of changes.remove.observations) {
-          if (addedObservationIds.has(write.observationId)) continue;
-          transaction.delete(
-            collections
-              .userHealthObservations(userId, write.collection)
-              .doc(write.observationId),
-          );
-        }
-        for (const write of changes.add.observations) {
-          transaction.set(
-            collections
-              .userHealthObservations(userId, write.collection)
-              .doc(write.observationId),
-            questionnaireObservation({
-              config: write.config,
-              value: write.value,
-              date: write.date,
-              questionnaireResponseId: write.questionnaireResponseId,
-              observationId: write.observationId,
-              userId,
-              extraCodings: write.extraCodings,
-            }),
-          );
-        }
-      },
+    const documents = Array.from(months.values()).map((month) => ({
+      ...month,
+      ref: collections.userStatsMonth(userId, month.metric, month.month),
+    }));
+    // A transaction reads everything before it writes anything.
+    const snapshots = await Promise.all(
+      documents.map((document) => transaction.get(document.ref)),
     );
+    documents.forEach((document, index) => {
+      const snapshot = snapshots[index];
+      const data =
+        snapshot.exists ?
+          (snapshot.data() as Record<string, unknown>)
+        : undefined;
+      const samples =
+        (data?.samples as Record<string, unknown> | undefined) ?? {};
+      const stored = samples[dashboardEntryStatsSourceId];
+      const before = Array.isArray(stored) ? (stored as StatsEntry[]) : [];
+      // An entry that is both removed and added (a response rewritten with the same answers) stays where it is.
+      const added = new Set(document.add.map(canonicalJSON));
+      const removed = new Set(
+        document.remove.map(canonicalJSON).filter((key) => !added.has(key)),
+      );
+      const entries = before.filter(
+        (entry) => !removed.has(canonicalJSON(entry)),
+      );
+      for (const entry of document.add) {
+        if (
+          !entries.some(
+            (existing) => canonicalJSON(existing) === canonicalJSON(entry),
+          )
+        ) {
+          entries.push(entry);
+        }
+      }
+      if (
+        entries.length === before.length &&
+        entries.every(
+          (entry, i) => canonicalJSON(entry) === canonicalJSON(before[i]),
+        )
+      ) {
+        return;
+      }
+      // Only this source's entries change; the transaction keeps every other source's entries as they were read.
+      const updatedSamples: Record<string, unknown> = Object.fromEntries(
+        Object.entries(samples).filter(
+          ([source]) => source !== dashboardEntryStatsSourceId,
+        ),
+      );
+      if (entries.length > 0) {
+        updatedSamples[dashboardEntryStatsSourceId] = entries;
+      }
+      transaction.set(document.ref, {
+        ...(data ?? {}),
+        version: 0,
+        metric: document.metric,
+        samples: updatedSamples,
+      });
+    });
+
+    for (const write of changes.remove.observations) {
+      if (addedObservationIds.has(write.observationId)) continue;
+      transaction.delete(
+        collections
+          .userHealthObservations(userId, write.collection)
+          .doc(write.observationId),
+      );
+    }
+    for (const write of changes.add.observations) {
+      transaction.set(
+        collections
+          .userHealthObservations(userId, write.collection)
+          .doc(write.observationId),
+        questionnaireObservation({
+          config: write.config,
+          value: write.value,
+          date: write.date,
+          questionnaireResponseId: write.questionnaireResponseId,
+          observationId: write.observationId,
+          userId,
+          extraCodings: write.extraCodings,
+        }),
+      );
+    }
   }
 }
 
