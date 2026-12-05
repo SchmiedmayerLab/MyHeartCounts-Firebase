@@ -121,7 +121,7 @@ The following table provides an overview of all fields in the `/users/{USER-ID}`
 The iOS app uploads HealthKit and SensorKit data to a separate data collection bucket when its Firebase config names one under `DATA_COLLECTION_BUCKET`, and to the default bucket otherwise. The bucket uses the same `users/{USER-ID}/...` layout. Its rules in [firebasestorage.datacollection.rules](firebasestorage.datacollection.rules) let participants write their own files, but not read or delete them.
 
 1. Link the bucket to Firebase: Firebase console, Storage, import an existing Google Cloud Storage bucket.
-2. Map it as the `datacollection` storage target in [.firebaserc](.firebaserc) with `firebase target:apply storage datacollection <bucket> --project <project-id>`, then deploy its rules with `npm run deploy:datacollection-rules -- --project <project-id>`.
+2. Map it as the `datacollection` storage target in [.firebaserc](.firebaserc) with `firebase target:apply storage datacollection <bucket> --project <project-id>`. The deployment workflow deploys its rules for non-production projects with this target; otherwise use `npm run deploy:datacollection-rules -- --project <project-id>`.
 3. Set `DATA_COLLECTION_BUCKET` in `functions/.env.<project-id>`, so that account deletion also removes the participant's files from it.
 
 ## Development

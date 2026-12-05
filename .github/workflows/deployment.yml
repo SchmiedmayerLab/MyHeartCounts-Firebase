@@ -112,6 +112,43 @@ jobs:
     secrets:
       GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64 }}
 
+  datacollectiontarget:
+    name: Check Data Collection Bucket Target
+    if: needs.determineenvironment.outputs.environment != 'production'
+    needs: [determineenvironment, vars]
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check .firebaserc
+        id: check
+        env:
+          PROJECT_ID: ${{ needs.vars.outputs.FIREBASE_PROJECT_ID }}
+        run: |
+          if jq -e --arg project "$PROJECT_ID" '.targets[$project].storage.datacollection | length > 0' .firebaserc > /dev/null; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploydatacollectionrules:
+    name: Deploy Data Collection Bucket Rules
+    if: needs.determineenvironment.outputs.environment != 'production' && needs.datacollectiontarget.outputs.configured == 'true'
+    needs: [deployfirebase, datacollectiontarget, determineenvironment, vars]
+    uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy.yml@v0.5
+    permissions:
+      contents: read
+    with:
+      nodeVersion: '22'
+      environment: ${{ needs.determineenvironment.outputs.environment }}
+      arguments: '--only storage --config firebase.datacollection.json --project ${{ needs.vars.outputs.FIREBASE_PROJECT_ID }}'
+    secrets:
+      GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64 }}
+
   # Deploy to US first
   deployfirebase-production-us:
     name: Deploy Firebase Project (Production US)
