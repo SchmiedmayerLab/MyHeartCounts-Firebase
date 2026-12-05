@@ -37,7 +37,7 @@ jobs:
           lfs: 'true'
           persist-credentials: false
       - name: Setup Java 24
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '24'
@@ -63,7 +63,7 @@ jobs:
           lfs: 'true'
           persist-credentials: false
       - name: Setup Java 24
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '24'
@@ -82,7 +82,7 @@ jobs:
         run: npm run test:ci
       - name: Upload coverage to Codecov
         if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           files: functions/coverage/lcov.info
           fail_ci_if_error: false
