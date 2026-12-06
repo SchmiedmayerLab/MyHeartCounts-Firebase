@@ -166,26 +166,6 @@ export class FHIRQuestionnaireResponse extends FHIRResource {
 
   // Methods
 
-  responseItem(linkIdPath: string[]): FHIRQuestionnaireResponseItem | null {
-    const items = this.responseItems(linkIdPath);
-    switch (items.length) {
-      case 0:
-        return null;
-      case 1:
-        return items[0];
-      default:
-        throw new Error("Unexpected number of response items found.");
-    }
-  }
-
-  responseItems(linkIdPath: string[]): FHIRQuestionnaireResponseItem[] {
-    const resultValue: FHIRQuestionnaireResponseItem[] = [];
-    for (const child of this.item ?? []) {
-      resultValue.push(...this.responseItemsRecursive(linkIdPath, child));
-    }
-    return resultValue;
-  }
-
   leafResponseItem(linkId: string): FHIRQuestionnaireResponseItem | null {
     const items = this.leafResponseItems(linkId);
     switch (items.length) {
@@ -206,42 +186,6 @@ export class FHIRQuestionnaireResponse extends FHIRResource {
     return items;
   }
 
-  numericSingleAnswerForLink(linkId: string): number {
-    for (const item of this.item ?? []) {
-      const answer = this.numericSingleAnswerForNestedItem(linkId, item);
-      if (answer !== undefined) return answer;
-    }
-    throw new Error(`No answer found in response for linkId ${linkId}.`);
-  }
-
-  private responseItemsRecursive(
-    linkIdPath: string[],
-    item: FHIRQuestionnaireResponseItem,
-  ): FHIRQuestionnaireResponseItem[] {
-    switch (linkIdPath.length) {
-      case 0:
-        break;
-      case 1:
-        if (item.linkId === linkIdPath[0]) {
-          return [item];
-        }
-        break;
-      default:
-        if (item.linkId === linkIdPath[0]) {
-          const childLinkIds = linkIdPath.slice(1);
-          const resultValue: FHIRQuestionnaireResponseItem[] = [];
-          for (const child of item.item ?? []) {
-            resultValue.push(
-              ...this.responseItemsRecursive(childLinkIds, child),
-            );
-          }
-          return resultValue;
-        }
-        break;
-    }
-    return [];
-  }
-
   private leafResponseItemsRecursive(
     linkId: string,
     item: FHIRQuestionnaireResponseItem,
@@ -255,36 +199,5 @@ export class FHIRQuestionnaireResponse extends FHIRResource {
       items.push(...this.leafResponseItemsRecursive(linkId, child));
     }
     return items;
-  }
-
-  private numericSingleAnswerForNestedItem(
-    linkId: string,
-    item: FHIRQuestionnaireResponseItem,
-  ): number | undefined {
-    if (item.linkId === linkId) {
-      return this.numericSingleAnswerForItem(linkId, item);
-    }
-    for (const child of item.item ?? []) {
-      const childAnswer = this.numericSingleAnswerForNestedItem(linkId, child);
-      if (childAnswer !== undefined) return childAnswer;
-    }
-    return undefined;
-  }
-
-  private numericSingleAnswerForItem(
-    linkId: string,
-    item: FHIRQuestionnaireResponseItem,
-  ): number {
-    const answers = item.answer ?? [];
-    if (answers.length !== 1)
-      throw new Error(
-        `Zero or multiple answers found in response item for linkId ${linkId}.`,
-      );
-    const code = answers[0].valueCoding?.code;
-    if (!code)
-      throw new Error(
-        `No answer code found in response item for linkId ${linkId}.`,
-      );
-    return parseInt(code);
   }
 }
