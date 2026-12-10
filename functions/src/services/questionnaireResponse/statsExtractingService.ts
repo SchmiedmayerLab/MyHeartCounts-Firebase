@@ -18,11 +18,16 @@ import {
 } from "../stats/statsEntries.js";
 import { QuestionnaireResponseService } from "./questionnaireResponseService.js";
 
+// The `QuestionnaireResponse.status` of a response that stands for nothing; the app sets it when the participant deletes
+// a dashboard entry.
+const enteredInErrorStatus = "entered-in-error";
+
 // A questionnaire response service that extracts values from responses into the monthly stats documents, under the
 // `questionnaire` source.
 //
 // Handling a response again changes nothing, a rewritten response replaces what was extracted from its old answers,
-// and deleting a response removes what was extracted from it.
+// and deleting a response, or marking it `entered-in-error` (as the app does when the participant deletes a dashboard
+// entry), removes what was extracted from it.
 export abstract class StatsExtractingQuestionnaireResponseService extends QuestionnaireResponseService {
   protected readonly databaseService: DatabaseService;
 
@@ -81,6 +86,12 @@ export abstract class StatsExtractingQuestionnaireResponseService extends Questi
     return this.targetsQuestionnaire(response, this.questionnaireUrls);
   }
 
+  // Whether a response stands for stats entries: a response marked `entered-in-error` stays as the record of what was
+  // entered, but stands for nothing.
+  private standsForEntries(response: FHIRQuestionnaireResponse): boolean {
+    return this.targets(response) && response.status !== enteredInErrorStatus;
+  }
+
   // Makes what was extracted from a response match the response document as it is now.
   //
   // Firestore triggers can arrive late, repeated, or out of order, so an event's own snapshot of the response may be
@@ -100,7 +111,7 @@ export abstract class StatsExtractingQuestionnaireResponseService extends Questi
         );
         const current = snapshot.exists ? snapshot.data() : undefined;
         const add =
-          current !== undefined && this.targets(current) ?
+          current !== undefined && this.standsForEntries(current) ?
             this.extract({
               id: questionnaireResponseId,
               path: snapshot.ref.path,

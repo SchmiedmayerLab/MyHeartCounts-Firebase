@@ -8,6 +8,7 @@ import { type Firestore } from "firebase-admin/firestore";
 import { describe, it } from "mocha";
 import {
   CodingSystem,
+  fhirQuestionnaireResponseConverter,
   type FHIRQuestionnaireResponse,
 } from "../../../models/index.js";
 import { CollectionsService } from "../../../services/database/collections.js";
@@ -47,6 +48,15 @@ const coding = (linkId: string, code: string) => ({
   linkId,
   answer: [{ valueCoding: { code } }],
 });
+
+// The response as the app marks it when the participant deletes the entry.
+const markedEnteredInError = (
+  response: FHIRQuestionnaireResponse,
+): FHIRQuestionnaireResponse =>
+  fhirQuestionnaireResponseConverter.value.schema.parse({
+    ...fhirQuestionnaireResponseConverter.value.encode(response),
+    status: "entered-in-error",
+  });
 
 const makeService = () => {
   const firestore = new MockFirestore();
@@ -359,6 +369,55 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
     expect(statsDocument("ldl-cholesterol", "2026-08")?.samples).to.deep.equal(
       {},
     );
+  });
+
+  it("removes what it extracted when the response is marked entered-in-error", async () => {
+    const { service, responses, handle, statsDocument } = makeService();
+    const bloodPressure = entryResponse("bloodPressure", "r1", [
+      quantity("systolic", 130, "mm[Hg]"),
+      quantity("diastolic", 85, "mm[Hg]"),
+    ]);
+    const ldl = entryResponse("bloodLipids", "r2", [
+      quantity("ldl", 120, "mg/dL"),
+    ]);
+    await handle("r1", bloodPressure);
+    await handle("r2", ldl);
+    expect(
+      statsDocument("ldl-cholesterol", "2026-08")?.samples.questionnaire,
+    ).to.have.length(1);
+
+    for (const [id, response] of [
+      ["r1", bloodPressure],
+      ["r2", ldl],
+    ] as const) {
+      const marked = markedEnteredInError(response);
+      await responses.doc(id).set(marked);
+      expect(
+        await service.handle(
+          testUserId,
+          questionnaireResponseDocument(id, marked),
+          {
+            isNew: false,
+            previous: questionnaireResponseDocument(id, response),
+          },
+        ),
+      ).to.equal(true);
+      // the first write's event, delivered late, doesn't bring the entry back
+      await service.handle(
+        testUserId,
+        questionnaireResponseDocument(id, response),
+        { isNew: true },
+      );
+    }
+    expect(statsDocument("blood-pressure", "2026-08")?.samples).to.deep.equal(
+      {},
+    );
+    expect(statsDocument("ldl-cholesterol", "2026-08")?.samples).to.deep.equal(
+      {},
+    );
+    // the response stays, as the record of what the participant entered
+    const stored = await responses.doc("r1").get();
+    expect(stored.data()?.status).to.equal("entered-in-error");
   });
 
   it("replaces what it extracted when a response is rewritten with other answers", async () => {
