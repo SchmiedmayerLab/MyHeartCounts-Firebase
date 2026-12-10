@@ -47,6 +47,7 @@ export * from "./functions/planPosttrialNudges.js";
 export * from "./functions/sendNudges.js";
 export * from "./functions/onFeedbackCreated.js";
 export * from "./functions/onUserQuestionnaireResponseWritten.js";
+export * from "./functions/onUserLegacyLabObservationWritten.js";
 export * from "./functions/onUserDocumentSnapshot.js";
 export * from "./functions/deleteHealthSamples.js";
 // Temporarily disabled 2026-05-06 for cost reduction.

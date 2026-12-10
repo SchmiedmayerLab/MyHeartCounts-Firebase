@@ -8,6 +8,7 @@ import { type AuthData } from "firebase-functions/v2/tasks";
 import { Lazy } from "../../models/index.js";
 import { Credential } from "../credential/credential.js";
 import { FirestoreService } from "../database/firestoreService.js";
+import { DashboardEntryQuestionnaireResponseService } from "../questionnaireResponse/dashboardEntryService.js";
 import {
   DietScoreCalculator,
   DietScoringQuestionnaireResponseService,
@@ -28,6 +29,7 @@ import {
 } from "../questionnaireResponse/who5ScoringService.js";
 import { DebugDataService } from "../seeding/debugData/debugDataService.js";
 import { StaticDataService } from "../seeding/staticData/staticDataService.js";
+import { LegacyObservationStatsService } from "../stats/legacyObservationStatsService.js";
 import {
   TriggerServiceImpl,
   type TriggerService,
@@ -89,7 +91,17 @@ export class DefaultServiceFactory implements ServiceFactory {
         new ParQPlusClearanceQuestionnaireResponseService({
           databaseService: this.databaseService.value,
         }),
+        new DashboardEntryQuestionnaireResponseService({
+          databaseService: this.databaseService.value,
+        }),
       ]),
+  );
+
+  private readonly legacyObservationStatsService = new Lazy(
+    () =>
+      new LegacyObservationStatsService({
+        databaseService: this.databaseService.value,
+      }),
   );
 
   private readonly staticDataService = new Lazy(
@@ -128,6 +140,12 @@ export class DefaultServiceFactory implements ServiceFactory {
 
   questionnaireResponse(): QuestionnaireResponseService {
     return this.questionnaireResponseService.value;
+  }
+
+  // Methods - Stats
+
+  legacyObservationStats(): LegacyObservationStatsService {
+    return this.legacyObservationStatsService.value;
   }
 
   // Methods - Trigger
