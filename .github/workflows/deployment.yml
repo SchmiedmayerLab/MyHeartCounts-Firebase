@@ -131,14 +131,18 @@ jobs:
         run: |
           if jq -e --arg project "$PROJECT_ID" '.targets[$project].storage.datacollection | length > 0' .firebaserc > /dev/null; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
+          elif [ $? -eq 1 ]; then
+            echo "::notice::No datacollection storage target for '$PROJECT_ID' in .firebaserc; skipping the data collection bucket rules."
             echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Unable to read the datacollection storage target from .firebaserc."
+            exit 1
           fi
 
   deploydatacollectionrules:
     name: Deploy Data Collection Bucket Rules
     if: needs.determineenvironment.outputs.environment != 'production' && needs.datacollectiontarget.outputs.configured == 'true'
-    needs: [deployfirebase, datacollectiontarget, determineenvironment, vars]
+    needs: [buildandtest, datacollectiontarget, determineenvironment, vars]
     uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy.yml@v0.5
     permissions:
       contents: read
