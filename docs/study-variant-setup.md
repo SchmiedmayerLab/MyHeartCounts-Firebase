@@ -83,7 +83,7 @@ Create these in Secret Manager before the first deploy. Deploy fails if one is m
 
 ## 4. Functions
 
-- **`processUserDeletions`** ([`processUserDeletions.ts:24`](../functions/src/functions/processUserDeletions.ts#L24)): the bucket is hardcoded as `<project>.appspot.com`. On a new project, every account deletion fails. Switch to the default bucket before launch.
+- **`processUserDeletions`** ([`processUserDeletions.ts`](../functions/src/functions/processUserDeletions.ts)): deletes `users/<uid>/` from the project's default bucket and from `DATA_COLLECTION_BUCKET`, if set. The functions service account needs list and delete access to both, e.g. `roles/storage.objectUser`.
 - **`getStudyDefinition`** ([`index.ts:25`](../functions/src/index.ts#L25)): redirects to a fixed `stanford` bucket. The app does not use it. TODO: make the bucket configurable.
 - **Functions region**: none is set, so everything deploys to `us-central1`, and the app calls `us-central1`. If the variant's data must stay in-country, set a region with `setGlobalOptions` and pass the same region to `Functions.functions(region:)` in iOS.
 - **Nudges** ([`planNudges.ts`](../functions/src/functions/planNudges.ts), [`planPosttrialNudges.ts`](../functions/src/functions/planPosttrialNudges.ts)): only `en` and `es` (Latin American Spanish) are supported. A new language needs predefined nudges and prompt text. The hardcoded model names must also exist at the variant's LLM endpoint.
