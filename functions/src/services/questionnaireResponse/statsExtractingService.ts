@@ -50,7 +50,15 @@ export abstract class StatsExtractingQuestionnaireResponseService extends Questi
       previous?: Document<FHIRQuestionnaireResponse>;
     },
   ): Promise<boolean> {
-    if (!this.targets(response.content)) return false;
+    // A response rewritten into another questionnaire still has to give up what was extracted from its previous version.
+    if (
+      !this.targets(response.content) &&
+      !(
+        options.previous !== undefined && this.targets(options.previous.content)
+      )
+    ) {
+      return false;
+    }
     // A response that was rewritten with different answers no longer stands for what was extracted from the old ones.
     await this.reconcile(
       userId,
