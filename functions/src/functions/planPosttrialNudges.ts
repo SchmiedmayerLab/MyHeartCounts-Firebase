@@ -17,6 +17,7 @@ import {
 } from "../env.js";
 import { forEachWithConcurrency } from "../helpers/forEachWithConcurrency.js";
 import { privilegedServiceAccount } from "./helpers.js";
+import { buildDiseaseContext } from "./nudgeDiseaseContext.js";
 import {
   type NudgeGenerationFailure,
   reportNudgeGenerationFailures,
@@ -43,15 +44,6 @@ interface PosttrialUserData {
   preferredWorkoutTypes?: string;
   lastActiveDate?: Date | string | admin.firestore.Timestamp;
   posttrialWelcomeNudgeScheduled?: boolean;
-}
-
-enum Disease {
-  HEART_FAILURE = "Heart failure",
-  PULMONARY_ARTERIAL_HYPERTENSION = "Pulmonary arterial hypertension",
-  DIABETES = "Diabetes",
-  CORONARY_ARTERY_DISEASE = "Coronary artery disease",
-  ACHD_SIMPLE = "ACHD (simple)",
-  ACHD_COMPLEX = "ACHD (complex)",
 }
 
 enum StageOfChange {
@@ -214,27 +206,6 @@ export class PosttrialNudgeService {
       hex.slice(16, 20),
       hex.slice(20, 32),
     ].join("-");
-  }
-
-  private mapComorbidityKeyToDisease(key: string): Disease | null {
-    // These are defined for iOS in https://github.com/SchmiedmayerLab/MyHeartCounts-iOS/blob/main/MyHeartCounts/Account/Demographics/Comorbidities.swift.
-    switch (key) {
-      case "heartFailure":
-        return Disease.HEART_FAILURE;
-      case "pulmonaryArterialHypertension":
-        return Disease.PULMONARY_ARTERIAL_HYPERTENSION;
-      case "diabetes":
-        return Disease.DIABETES;
-      case "coronaryArteryDisease":
-        return Disease.CORONARY_ARTERY_DISEASE;
-      case "adultCongenitalHeartDisease":
-        return Disease.ACHD_COMPLEX;
-      case "congenitalHeartDisease2":
-        return Disease.ACHD_SIMPLE;
-      default:
-        logger.warn(`Not mapped for ComorbidityKeyToDisease: ${key}`);
-        return null;
-    }
   }
 
   private mapStageOfChangeKey(key: string | undefined): StageOfChange | null {
@@ -529,55 +500,7 @@ export class PosttrialNudgeService {
           genderContext = "";
         }
 
-        // Build disease context from comorbidities
-        let diseaseContext = "";
-        const diseaseContexts: string[] = [];
-
-        const comorbidityKeys = Object.keys(comorbidities);
-
-        for (const comorbidityKey of comorbidityKeys) {
-          const disease = this.mapComorbidityKeyToDisease(comorbidityKey);
-
-          if (!disease) {
-            continue;
-          }
-
-          let context = "";
-          switch (disease) {
-            case Disease.HEART_FAILURE:
-              context =
-                "This participant has heart failure, a condition characterized by low cardiac output leading to impaired physical fitness. Evidence demonstrates that exercise improves overall fitness, mood, and energy levels even in patients with heart failure and it is considered one of the strongest therapies for improving quality of life in this disease.";
-              break;
-            case Disease.PULMONARY_ARTERIAL_HYPERTENSION:
-              context =
-                "The participant has Pulmonary Arterial Hypertension (PAH); however, their specific WHO Functional Class is unknown. Activity should focus on increasing functional mobility and reducing sedentary time (NEAT), and intensity must be regulated via the Talk Test (able to speak in full sentences). Keep activity recommendations gentle and actionable.";
-              break;
-            case Disease.DIABETES:
-              context =
-                "This participant has diabetes, a condition that is characterized by high glucose levels and insulin resistance. Diabetes is a strong risk factor for cardiovascular disease, dementia, and cancer. Diabetes can be put into remission by improving insulin sensitivity and exercise is one of the most powerful therapies in promoting insulin sensitivity.";
-              break;
-            case Disease.CORONARY_ARTERY_DISEASE:
-              context =
-                "This participant has Coronary Artery Disease. Recommend gentle, low-to-moderate activity that supports fitness, mood, and energy. Emphasize functional mobility and NEAT with short, frequent step-based bouts. Regulate intensity via the Talk Test (full sentences), include a longer warm-up and easy cool-down, and avoid chest discomfort. Keep recommendations simple and actionable.";
-              break;
-            case Disease.ACHD_SIMPLE:
-              context =
-                "This participant has a biventricular circulation and low- to moderate-complexity congenital heart disease (e.g., repaired atrial septal defect, ventricular septal defect, Tetralogy of Fallot, transposition of the great arteries after the arterial switch surgery, coarctation of the aorta after surgical correction, or valve disease). These individuals generally have preserved cardiac output and fewer physiologic limitations, allowing them to participate in a wide range of physical activities. Exercise recommendations should align with standard (non-ACHD) adult guidelines, including moderate- to vigorous aerobic activity (e.g., brisk walking, jogging, running, cycling) and balanced full-body strength training. Benefits include increased VO₂ max, improved cardiovascular fitness, muscular strength, mental health, and metabolic resilience. Messaging should be motivational and goal-oriented, encouraging the participant to build consistency, meet aerobic activity targets, and safely challenge themselves with progressive training goals.";
-              break;
-            case Disease.ACHD_COMPLEX:
-              context =
-                "This participant has complex congenital heart disease physiology, including single ventricle circulation (Fontan) or a systemic right ventricle (congenitally corrected transposition of the great arteries or transposition of the great arteries after the Mustard or Senning surgery). These conditions limit preload and cardiac output reserve, leading to reduced aerobic capacity, fatigue, and elevated arrhythmia risk. Exercise recommendations should focus on low- to moderate-intensity aerobic activity and lower-body muscular endurance (e.g., walking, light jogging, light cycling, bodyweight leg exercises). Lower-body training helps patients with single ventricle physiology promote venous return through the skeletal muscle pump, which is especially important in the absence of a subpulmonary ventricle. Expected benefits include improved functional capacity, oxygen efficiency, mental health and quality of life. Avoid recommending high-intensity, isometric, or upper-body strength exercises, and use supportive, energy-aware language that prioritizes pacing, hydration, and consistency over performance.";
-              break;
-          }
-
-          if (context) {
-            diseaseContexts.push(context);
-          }
-        }
-
-        if (diseaseContexts.length > 0) {
-          diseaseContext = diseaseContexts.join(" Additionally, ");
-        }
+        const diseaseContext = buildDiseaseContext(comorbidities);
 
         // Build stage of change context
         let stageContext = "";
