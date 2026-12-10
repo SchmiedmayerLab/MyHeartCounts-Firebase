@@ -8,7 +8,6 @@ import { type Firestore } from "firebase-admin/firestore";
 import { describe, it } from "mocha";
 import {
   CodingSystem,
-  type FHIRObservation,
   type FHIRQuestionnaireResponse,
 } from "../../../models/index.js";
 import { CollectionsService } from "../../../services/database/collections.js";
@@ -21,9 +20,6 @@ import {
 } from "../../helpers/questionnaireResponses.js";
 import { MockFirestore } from "../../mocks/firestore.js";
 
-const hbA1cCollection = "HealthObservations_MHCCustomSampleTypeBloodGlucoseA1c";
-const ldlCollection =
-  "HealthObservations_MHCCustomSampleTypeBloodLipidMeasurement";
 const healthKitSource = "com.apple.HealthKit";
 
 // The generated questionnaires' answers, inside the section group Grove exports them in.
@@ -67,10 +63,6 @@ const makeService = () => {
       .data() as
       | { version: number; metric: string; samples: Record<string, unknown[]> }
       | undefined;
-  const observations = async (collection: string) =>
-    databaseService.getQuery<FHIRObservation>((collections) =>
-      collections.userHealthObservations(testUserId, collection),
-    );
   const responses = new CollectionsService(
     firestore as unknown as Firestore,
   ).userQuestionnaireResponses(testUserId);
@@ -99,7 +91,6 @@ const makeService = () => {
     service,
     responses,
     statsDocument,
-    observations,
     handle,
     handleDeletion,
   };
@@ -193,8 +184,8 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
     expect(entry.mealTime).to.equal("beforeMeal");
   });
 
-  it("stores an HbA1c value as an observation in %", async () => {
-    const { handle, observations, statsDocument } = makeService();
+  it("stores an HbA1c value in %", async () => {
+    const { handle, statsDocument } = makeService();
     await handle(
       "r1",
       entryResponse("bloodGlucose", "r1", [
@@ -202,13 +193,15 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
         quantity("hba1c", 48, "mmol/mol"),
       ]),
     );
-    const stored = await observations(hbA1cCollection);
-    expect(stored).to.have.length(1);
-    expect(stored[0].content.valueQuantity?.value).to.be.closeTo(6.54, 0.01);
-    expect(stored[0].content.derivedFrom?.[0].reference).to.equal(
-      "QuestionnaireResponse/r1",
-    );
-    expect(stored[0].id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-/);
+    const [entry] = statsDocument("hba1c", "2026-08")?.samples
+      .questionnaire as Array<Record<string, unknown>>;
+    expect(
+      Object.keys(entry).sort((lhs, rhs) => lhs.localeCompare(rhs)),
+    ).to.deep.equal(["date", "unit", "value"]);
+    expect(entry.date).to.equal("2026-08-31T23:30:00-07:00");
+    expect(entry.unit).to.equal("%");
+    // Offset formula, not a factor of 10.
+    expect(entry.value).to.be.closeTo(6.54, 0.01);
     expect(statsDocument("blood-glucose", "2026-08")).to.equal(undefined);
   });
 
@@ -270,15 +263,19 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
     expect(statsDocument("weight", "2026-08")).to.equal(undefined);
   });
 
-  it("stores LDL cholesterol as an observation in mg/dL", async () => {
-    const { handle, observations } = makeService();
+  it("stores LDL cholesterol in mg/dL", async () => {
+    const { handle, statsDocument } = makeService();
     await handle(
       "r1",
       entryResponse("bloodLipids", "r1", [quantity("ldl", 3, "mmol/L")]),
     );
-    const stored = await observations(ldlCollection);
-    expect(stored).to.have.length(1);
-    expect(stored[0].content.valueQuantity?.value).to.be.closeTo(116.01, 0.01);
+    const [entry] = statsDocument("ldl-cholesterol", "2026-08")?.samples
+      .questionnaire as Array<Record<string, unknown>>;
+    expect(
+      Object.keys(entry).sort((lhs, rhs) => lhs.localeCompare(rhs)),
+    ).to.deep.equal(["date", "unit", "value"]);
+    expect(entry.unit).to.equal("mg/dL");
+    expect(entry.value).to.be.closeTo(116.01, 0.01);
   });
 
   it("ignores values in units it doesn't know", async () => {
@@ -294,8 +291,7 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
   });
 
   it("removes what it extracted when the response is deleted", async () => {
-    const { firestore, handle, handleDeletion, statsDocument, observations } =
-      makeService();
+    const { firestore, handle, handleDeletion, statsDocument } = makeService();
     const healthKitEntry = {
       date: "2026-08-10T08:41:00-07:00",
       unit: "kg",
@@ -320,7 +316,9 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
     ]);
     await handle("r1", bmi);
     await handle("r2", ldl);
-    expect(await observations(ldlCollection)).to.have.length(1);
+    expect(
+      statsDocument("ldl-cholesterol", "2026-08")?.samples.questionnaire,
+    ).to.have.length(1);
 
     expect(await handleDeletion("r1", bmi)).to.equal(true);
     expect(await handleDeletion("r2", ldl)).to.equal(true);
@@ -328,12 +326,13 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
       [healthKitSource]: [healthKitEntry],
     });
     expect(statsDocument("bmi", "2026-08")?.samples).to.deep.equal({});
-    expect(await observations(ldlCollection)).to.have.length(0);
+    expect(statsDocument("ldl-cholesterol", "2026-08")?.samples).to.deep.equal(
+      {},
+    );
   });
 
   it("restores nothing when a deleted response's write event arrives again", async () => {
-    const { service, handle, handleDeletion, statsDocument, observations } =
-      makeService();
+    const { service, handle, handleDeletion, statsDocument } = makeService();
     const bloodPressure = entryResponse("bloodPressure", "r1", [
       quantity("systolic", 130, "mm[Hg]"),
       quantity("diastolic", 85, "mm[Hg]"),
@@ -357,7 +356,9 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
     expect(statsDocument("blood-pressure", "2026-08")?.samples).to.deep.equal(
       {},
     );
-    expect(await observations(ldlCollection)).to.have.length(0);
+    expect(statsDocument("ldl-cholesterol", "2026-08")?.samples).to.deep.equal(
+      {},
+    );
   });
 
   it("replaces what it extracted when a response is rewritten with other answers", async () => {
