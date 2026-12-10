@@ -63,6 +63,7 @@ My Heart Counts Firebase makes extensive usage of both the Firestore Database (N
 |`/users/{USER-ID}/SensorKitObservations_deviceUsageReport/{UUID}`|Debug Info about Sensor Kit Hardware Environment|FHIR Observation for custom MHC sample|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
 |`/users/{USER-ID}/HealthObservations_{HEALTHKIT.IDENTIFIER}/{UUID}`|FHIR Observation for given health kit type|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
 |`/users/{USER-ID}/HealthObservations_{SENSORKIT.IDENTIFIER}/{Timestamp}`|FHIR Observation for given sensor kit type|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
+|`/users/{USER-ID}/stats/{METRIC}/months/{YYYY-MM}`|Monthly health statistics, one entry array per source. The app writes the `com.apple.HealthKit` source; the server writes the `questionnaire` source from the dashboard entry questionnaires (see [Dashboard Entry Questionnaires](#dashboard-entry-questionnaires))|`version`, `metric`, and one of `hourly`, `daily`, `sessions`, `samples`; see the User Data Statistics section of the iOS app's `docs/MHCDataSpec.md`|
 
 #### User Document Fields
 
@@ -266,13 +267,16 @@ flowchart TD
     B -->|Converts Firestore data| C[TriggerService.questionnaireResponseWritten]
     C -->|Determines if new/updated| D{After document exists?}
 
-    D -->|No| E[End - Document deleted]
+    D -->|No| E[MultiQuestionnaireResponseService.handleDeletion]
     D -->|Yes| F[MultiQuestionnaireResponseService.handle]
 
     F -->|Iterates through components| G[DietScoringService]
     F -->|Iterates through components| H[NicotineScoringService]
     F -->|Iterates through components| I[HeartRiskNicotineScoringService]
     F -->|Iterates through components| J[HeartRiskLdlParsingService]
+    F -->|Iterates through components| DE[DashboardEntryService]
+    E -->|Iterates through components| DE
+    DE -->|Extracts entered values| DS[users/USER-ID/stats/METRIC/months/YYYY-MM, HealthObservations_LDL/HbA1c]
 
     G -->|Checks questionnaire URL| K{Matches Diet questionnaire?}
     K -->|Yes| L[Calculate Diet Score]
@@ -337,6 +341,17 @@ flowchart TD
     style AD fill:#ffe1e1
     style AJ fill:#d3d3d3
 ```
+
+#### Dashboard Entry Questionnaires
+
+Participants enter blood pressure, blood glucose readings, HbA1c, weight and height or BMI, and LDL cholesterol on the Heart Health Dashboard through questionnaires the app generates, with the canonical URLs `https://myheartcounts.stanford.edu/fhir/survey/dashboardEntry/{bloodPressure,bloodGlucose,bodyMassIndex,bloodLipids}`. `DashboardEntryService` extracts the entered values from their responses into what the dashboard reads, on iOS and Android alike:
+
+- Blood pressure, blood glucose readings, weight, height, and BMI go into the monthly stats documents, under the `questionnaire` source, in the stats documents' units (`mmHg`, `mg/dL`, `kg`, `cm`, `count`), and in the participant's local calendar month (the offset of the answered measurement date).
+- LDL cholesterol and HbA1c go into `HealthObservations_MHCCustomSampleTypeBloodLipidMeasurement` and `HealthObservations_MHCCustomSampleTypeBloodGlucoseA1c`, with an id derived from the response's id.
+- Every event reconciles against the response document as it is now, so a late or repeated trigger event changes nothing: deleting a response removes what was extracted from it, and rewriting it with other answers replaces it.
+- The app also saves the HealthKit-typed values into the Health app, tagged with the response's id (metadata key `MHCQuestionnaireResponseID`); its HealthKit stats skip these samples, so that each value appears once.
+
+The questionnaires' linkIds, answer codes, and unit codes are a contract with the app (`DashboardEntryQuestionnaire` in the iOS app).
 
 #### User Signup Blocking Function
 

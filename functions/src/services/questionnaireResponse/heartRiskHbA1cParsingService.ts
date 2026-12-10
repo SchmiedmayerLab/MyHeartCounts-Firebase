@@ -22,7 +22,7 @@ import {
 import { QuestionnaireResponseService } from "./questionnaireResponseService.js";
 
 // Inverse of the IFCC-NGSP master equation; the scales differ by an offset, not a factor.
-const hbA1cPercentFromMmolPerMol = (mmolPerMol: number): number =>
+export const hbA1cPercentFromMmolPerMol = (mmolPerMol: number): number =>
   mmolPerMol / 10.929 + 2.15;
 
 export class HeartRiskHbA1cParsingQuestionnaireResponseService extends QuestionnaireResponseService {

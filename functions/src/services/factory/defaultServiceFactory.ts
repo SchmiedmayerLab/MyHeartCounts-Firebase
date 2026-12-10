@@ -8,6 +8,7 @@ import { type AuthData } from "firebase-functions/v2/tasks";
 import { Lazy } from "../../models/index.js";
 import { Credential } from "../credential/credential.js";
 import { FirestoreService } from "../database/firestoreService.js";
+import { DashboardEntryQuestionnaireResponseService } from "../questionnaireResponse/dashboardEntryService.js";
 import {
   DietScoreCalculator,
   DietScoringQuestionnaireResponseService,
@@ -87,6 +88,9 @@ export class DefaultServiceFactory implements ServiceFactory {
           databaseService: this.databaseService.value,
         }),
         new ParQPlusClearanceQuestionnaireResponseService({
+          databaseService: this.databaseService.value,
+        }),
+        new DashboardEntryQuestionnaireResponseService({
           databaseService: this.databaseService.value,
         }),
       ]),

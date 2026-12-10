@@ -25,6 +25,8 @@ const fhirQuestionnaireResponseItemBaseConverter = new SchemaConverter({
             z.lazy(() => fhirCodingConverter.value.schema),
           ),
           valueDate: optionalish(dateConverter.schema),
+          // Kept as written: its UTC offset is the participant's local time zone.
+          valueDateTime: optionalish(z.string()),
           valueString: optionalish(z.string()),
           valueBoolean: optionalish(z.boolean()),
           valueInteger: optionalish(z.number()),
@@ -46,6 +48,7 @@ const fhirQuestionnaireResponseItemBaseConverter = new SchemaConverter({
           : null,
         valueDate:
           value.valueDate ? dateConverter.encode(value.valueDate) : null,
+        valueDateTime: value.valueDateTime ?? null,
         valueString: value.valueString ?? null,
         valueBoolean: value.valueBoolean ?? null,
         valueInteger: value.valueInteger ?? null,
