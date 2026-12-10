@@ -238,6 +238,21 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
     expect(value("bmi").value).to.be.closeTo(19.49, 0.01);
   });
 
+  it("stores no weight, height, or BMI for a height of 0", async () => {
+    const { handle, statsDocument } = makeService();
+    await handle(
+      "r1",
+      entryResponse("bodyMassIndex", "r1", [
+        coding("bmi-input-mode", "weightAndHeight"),
+        quantity("weight", 70, "kg"),
+        quantity("height", 0, "cm"),
+      ]),
+    );
+    for (const metric of ["bmi", "weight", "height"]) {
+      expect(statsDocument(metric, "2026-08")).to.equal(undefined);
+    }
+  });
+
   it("stores a BMI entered directly", async () => {
     const { handle, statsDocument } = makeService();
     await handle(
@@ -383,5 +398,32 @@ describe("DashboardEntryQuestionnaireResponseService", () => {
         diastolic: 80,
       },
     ]);
+  });
+
+  it("removes what it extracted when a response is rewritten into another questionnaire", async () => {
+    const { service, responses, statsDocument } = makeService();
+    const before = entryResponse("bloodPressure", "r1", [
+      quantity("systolic", 130, "mm[Hg]"),
+      quantity("diastolic", 85, "mm[Hg]"),
+    ]);
+    const after = groveQuestionnaireResponse("heartRisk", "r1", [
+      quantity("systolic", 120, "mm[Hg]"),
+    ]);
+    await responses.doc("r1").set(before);
+    await service.handle(
+      testUserId,
+      questionnaireResponseDocument("r1", before),
+      { isNew: true },
+    );
+    await responses.doc("r1").set(after);
+    const handled = await service.handle(
+      testUserId,
+      questionnaireResponseDocument("r1", after),
+      { isNew: false, previous: questionnaireResponseDocument("r1", before) },
+    );
+    expect(handled).to.equal(true);
+    expect(
+      statsDocument("blood-pressure", "2026-08")?.samples.questionnaire,
+    ).to.equal(undefined);
   });
 });

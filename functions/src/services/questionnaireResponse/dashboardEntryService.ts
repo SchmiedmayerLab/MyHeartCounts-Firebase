@@ -117,7 +117,14 @@ export class DashboardEntryQuestionnaireResponseService extends QuestionnaireRes
       previous?: Document<FHIRQuestionnaireResponse>;
     },
   ): Promise<boolean> {
-    if (!this.targetsDashboardEntryQuestionnaire(response.content)) {
+    // A response rewritten into another questionnaire still has to give up what was extracted from its previous version.
+    if (
+      !this.targetsDashboardEntryQuestionnaire(response.content) &&
+      !(
+        options.previous !== undefined &&
+        this.targetsDashboardEntryQuestionnaire(options.previous.content)
+      )
+    ) {
       return false;
     }
     // A response that was rewritten with different answers no longer stands for what was extracted from the old ones.
@@ -252,12 +259,19 @@ export class DashboardEntryQuestionnaireResponseService extends QuestionnaireRes
         }
         const weight = valueOf(content, "weight", kilograms);
         const height = heightOf(content);
-        if (weight !== null && height !== null) {
+        // A height of 0 (or less) amounts to no BMI.
+        const bmi =
+          weight !== null && height !== null && height > 0 ?
+            weight / (height / 100) ** 2
+          : null;
+        if (
+          weight !== null &&
+          height !== null &&
+          bmi !== null &&
+          Number.isFinite(bmi)
+        ) {
           result.stats.push(
-            stats("bmi", {
-              unit: "count",
-              value: weight / (height / 100) ** 2,
-            }),
+            stats("bmi", { unit: "count", value: bmi }),
             stats("weight", { unit: "kg", value: weight }),
             stats("height", { unit: "cm", value: height }),
           );
