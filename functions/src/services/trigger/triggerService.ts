@@ -56,9 +56,8 @@ export class TriggerServiceImpl implements TriggerService {
     after?: Document<FHIRQuestionnaireResponse>,
   ): Promise<void> {
     try {
+      const questionnaireResponseService = this.factory.questionnaireResponse();
       if (after !== undefined) {
-        const questionnaireResponseService =
-          this.factory.questionnaireResponse();
         await questionnaireResponseService.handle(
           userId,
           {
@@ -67,8 +66,10 @@ export class TriggerServiceImpl implements TriggerService {
             lastUpdate: new Date(),
             content: after.content,
           },
-          { isNew: before === undefined },
+          { isNew: before === undefined, previous: before },
         );
+      } else if (before !== undefined) {
+        await questionnaireResponseService.handleDeletion(userId, before);
       }
     } catch (error) {
       logger.error(
