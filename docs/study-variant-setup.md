@@ -25,50 +25,25 @@ Current status for the backend (subject to change):
 
 ## Order
 
-1. Create the Firebase project
-2. Create service accounts and secrets
+1. Create the Firebase project with OpenTofu
+2. Set the secret values and upload the APNs key
 3. Fix the functions listed below, then deploy the backend
 4. Add and define the new study variant in [MyHeartCounts-StudyDefinitions](https://github.com/SchmiedmayerLab/MyHeartCounts-StudyDefinitions), and publish a new study bundle revision
 5. Add the variant to the iOS app and release
 
 ## 1. Firebase Project
 
-- Blaze plan.
-- Firestore `(default)` database, Native mode, in the location where the variant's participant data must live (e.g. `europe-west2` for `imperial`). This cannot be changed later.
-- Default Storage bucket in the same location. New projects get `<project>.firebasestorage.app`, not `<project>.appspot.com`.
-- Authentication: upgrade to Identity Platform (needed for the `beforeUserCreated` and `beforeUserSignedIn` blocking functions). Enable the same sign-in providers as `stanford`.
-- Register the iOS app with bundle ID `edu.stanford.MyHeartCounts`.
-- Cloud Messaging: upload the APNs auth key. Without it, nudges are never delivered.
-- APIs: Cloud Functions, Cloud Run, Cloud Build, Artifact Registry, Eventarc, Pub/Sub, Cloud Scheduler, Secret Manager. The first `firebase deploy` enables them if the deployer is allowed to.
+[`infra/`](../infra/README.md) creates each project with OpenTofu: Blaze billing, APIs, Firestore `(default)` and the default Storage bucket in the variant's location (e.g. `europe-west2` for `imperial`), Identity Platform with email/password sign-in (needed for the blocking functions), and the iOS app `edu.stanford.MyHeartCounts`. Firestore's location cannot be changed later. `stanford` is not managed there.
+
+The steps it leaves manual, such as the APNs auth key (without it, nudges are never delivered), are listed in [After Apply](../infra/README.md#after-apply).
 
 ## 2. Service Accounts
 
-The two runtime accounts are hardcoded in [`helpers.ts`](../functions/src/functions/helpers.ts). Create them before the first deploy.
+OpenTofu creates the accounts and grants their roles, listed in [`infra/modules/variant/main.tf`](../infra/modules/variant/main.tf). The two runtime accounts are hardcoded in [`helpers.ts`](../functions/src/functions/helpers.ts):
 
-**`cloudfunctionsserviceaccount@<project>.iam.gserviceaccount.com`**: scheduled jobs, Firestore triggers, deletions, nudges, feedback mail.
-
-- `roles/datastore.user`
-- `roles/storage.objectAdmin`
-- `roles/firebaseauth.admin`
-- `roles/firebasecloudmessaging.admin`
-- `roles/secretmanager.secretAccessor`
-- `roles/eventarc.eventReceiver`
-- `roles/run.invoker`
-
-**`limited-cloudfunction-sa@<project>.iam.gserviceaccount.com`**: callables, auth blocking functions, `getStudyDefinition`.
-
-- `roles/datastore.user`
-- `roles/firebaseauth.admin` (`updateUserInformation` edits the Auth profile)
-
-**CI deployer** (any name, JSON key stored in GitHub): used by `firebase deploy` and by the study bundle upload.
-
-- `roles/firebase.admin`
-- `roles/cloudfunctions.admin`
-- `roles/run.admin`
-- `roles/cloudscheduler.admin`
-- `roles/secretmanager.admin` (deploy grants the functions access to their secrets)
-- `roles/storage.objectAdmin`
-- `roles/iam.serviceAccountUser` on both runtime accounts
+- **`cloudfunctionsserviceaccount`**: scheduled jobs, Firestore triggers, deletions, nudges, feedback mail.
+- **`limited-cloudfunction-sa`**: callables, auth blocking functions, `getStudyDefinition`.
+- **`firebase-deployer`**: CI deploys and the study bundle upload.
 
 These roles are derived from the code. Before go-live, compare them against `stanford` production with `gcloud projects get-iam-policy <stanford-project-id>`.
 
@@ -76,7 +51,7 @@ The deployer key is long-lived. Keep it only in the GitHub `production` environm
 
 ## 3. Secrets
 
-Create these in Secret Manager before the first deploy. Deploy fails if one is missing. See [`env.ts`](../functions/src/env.ts).
+OpenTofu creates the secrets without values. Set them before the first deploy, which fails if one is missing. See [`env.ts`](../functions/src/env.ts).
 
 - `LLM_API_KEY`, `LLM_API_BASE_URL`: OpenAI-compatible endpoint for nudges. Prompts include age, gender, conditions and education, so check the provider's data residency for the variant.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `FEEDBACK_SENDER_EMAIL`, `FEEDBACK_COORDINATOR_EMAIL`: feedback mails, usually sent to the variant's study team.
