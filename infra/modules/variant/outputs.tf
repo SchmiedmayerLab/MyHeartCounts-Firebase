@@ -6,3 +6,7 @@
 output "ios_google_service_info_plist" {
   value = base64decode(data.google_firebase_apple_app_config.this.config_file_contents)
 }
+
+output "data_collection_bucket" {
+  value = google_storage_bucket.data_collection.name
+}

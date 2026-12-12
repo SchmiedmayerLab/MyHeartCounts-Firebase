@@ -33,7 +33,7 @@ Current status for the backend (subject to change):
 
 ## 1. Firebase Project
 
-[`infra/`](../infra/README.md) creates each project with OpenTofu: Blaze billing, APIs, Firestore `(default)` and the default Storage bucket in the variant's location (e.g. `europe-west2` for `imperial`), Identity Platform with email/password sign-in (needed for the blocking functions), and the iOS app `edu.stanford.MyHeartCounts`. Firestore's location cannot be changed later. `stanford` is not managed there.
+[`infra/`](../infra/README.md) creates each project with OpenTofu: Blaze billing, APIs, Firestore `(default)`, the default Storage bucket and the [data collection bucket](../README.md#data-collection-bucket) in the variant's location (e.g. `europe-west2` for `imperial`), Identity Platform with email/password sign-in (needed for the blocking functions), and the iOS app `edu.stanford.MyHeartCounts`. Firestore's location cannot be changed later. `stanford` is not managed there.
 
 The steps it leaves manual, such as the APNs auth key (without it, nudges are never delivered), are listed in [After Apply](../infra/README.md#after-apply).
 

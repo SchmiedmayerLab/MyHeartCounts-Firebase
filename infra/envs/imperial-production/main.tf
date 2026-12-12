@@ -21,3 +21,7 @@ module "variant" {
 output "ios_google_service_info_plist" {
   value = module.variant.ios_google_service_info_plist
 }
+
+output "data_collection_bucket" {
+  value = module.variant.data_collection_bucket
+}

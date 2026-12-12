@@ -143,6 +143,21 @@ resource "google_firebase_storage_default_bucket" "this" {
   depends_on = [google_project_service.apis]
 }
 
+# The iOS app uploads HealthKit and SensorKit data here when its config names it under DATA_COLLECTION_BUCKET.
+resource "google_storage_bucket" "data_collection" {
+  project                     = google_firebase_project.this.project
+  name                        = "${google_project.this.project_id}-datacollection"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  depends_on                  = [google_project_service.apis]
+}
+
+resource "google_firebase_storage_bucket" "data_collection" {
+  project   = google_firebase_project.this.project
+  bucket_id = google_storage_bucket.data_collection.name
+}
+
 resource "google_identity_platform_config" "this" {
   project = google_firebase_project.this.project
 
