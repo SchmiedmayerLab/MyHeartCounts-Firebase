@@ -8,12 +8,8 @@ import {
   fhirObservationConverter,
   fhirQuestionnaireConverter,
   fhirQuestionnaireResponseConverter,
-  scoreConverter,
   userConverter,
-  userDeviceConverter,
-  userMessageConverter,
 } from "../../models/index.js";
-import { historyChangeItemConverter } from "../history/historyService.js";
 import { DatabaseConverter } from "./databaseConverter.js";
 
 export class CollectionsService {
@@ -28,18 +24,6 @@ export class CollectionsService {
   }
 
   // Methods
-
-  get devices() {
-    return this.firestore
-      .collectionGroup("devices")
-      .withConverter(new DatabaseConverter(userDeviceConverter.value));
-  }
-
-  get history() {
-    return this.firestore
-      .collection("history")
-      .withConverter(new DatabaseConverter(historyChangeItemConverter));
-  }
 
   get questionnaires() {
     return this.firestore
@@ -61,22 +45,6 @@ export class CollectionsService {
       .collection("documentSnapshots");
   }
 
-  userDevices(userId: string) {
-    return this.firestore
-      .collection("users")
-      .doc(userId)
-      .collection("devices")
-      .withConverter(new DatabaseConverter(userDeviceConverter.value));
-  }
-
-  userMessages(userId: string) {
-    return this.firestore
-      .collection("users")
-      .doc(userId)
-      .collection("messages")
-      .withConverter(new DatabaseConverter(userMessageConverter.value));
-  }
-
   userQuestionnaireResponses(userId: string) {
     return this.firestore
       .collection("users")
@@ -87,20 +55,32 @@ export class CollectionsService {
       );
   }
 
-  userScores(userId: string) {
-    return this.firestore
-      .collection("users")
-      .doc(userId)
-      .collection("scores")
-      .withConverter(new DatabaseConverter(scoreConverter));
-  }
-
   userHealthObservations(userId: string, collectionName: string) {
     return this.firestore
       .collection("users")
       .doc(userId)
       .collection(collectionName)
       .withConverter(new DatabaseConverter(fhirObservationConverter.value));
+  }
+
+  // The same collection as `userHealthObservations`, without decoding: for reading documents written by any app version
+  // as they are stored, e.g. with their original UTC offsets.
+  userHealthObservationDocuments(userId: string, collectionName: string) {
+    return this.firestore
+      .collection("users")
+      .doc(userId)
+      .collection(collectionName);
+  }
+
+  // A monthly stats document; `month` is its `YYYY-MM` id.
+  userStatsMonth(userId: string, metric: string, month: string) {
+    return this.firestore
+      .collection("users")
+      .doc(userId)
+      .collection("stats")
+      .doc(metric)
+      .collection("months")
+      .doc(month);
   }
 
   pendingHealthSampleDeletions(userId: string) {
@@ -112,12 +92,5 @@ export class CollectionsService {
 
   get allPendingHealthSampleDeletions() {
     return this.firestore.collectionGroup("pendingHealthSampleDeletions");
-  }
-
-  failedHealthSampleDeletions(userId: string) {
-    return this.firestore
-      .collection("users")
-      .doc(userId)
-      .collection("failedHealthSampleDeletions");
   }
 }

@@ -50,9 +50,6 @@ describe("DatabaseUserService", () => {
       };
 
       await userService.updateAuth(userId, newAuth);
-
-      // Test updateClaims
-      await userService.updateClaims(userId);
     });
   });
 
@@ -74,22 +71,6 @@ describe("DatabaseUserService", () => {
         disabled: false,
       });
     });
-
-    it("handles finishUserEnrollment", async () => {
-      const userId = "mockEnrollmentUser";
-
-      const userDoc = await userService.enrollUserDirectly(userId, {
-        isSingleSignOn: false,
-      });
-
-      // This might not complete successfully in the mock environment,
-      // but we're testing that it doesn't throw an error
-      try {
-        await userService.finishUserEnrollment(userDoc);
-      } catch {
-        // Auth user might not be found, which is expected in the test environment
-      }
-    });
   });
 
   describe("user modification methods", () => {
@@ -100,28 +81,6 @@ describe("DatabaseUserService", () => {
       await userService.enrollUserDirectly(testUserId, {
         isSingleSignOn: false,
       });
-    });
-
-    it("updates last upload date", async () => {
-      // Test update last upload date
-      const beforeUpdate = await userService.getUser(testUserId);
-      const initialDate = beforeUpdate?.content.lastUploadDate;
-
-      // Wait a bit to ensure time difference
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      await userService.updateLastUploadDate(testUserId);
-
-      const afterUpdate = await userService.getUser(testUserId);
-      const updatedDate = afterUpdate?.content.lastUploadDate;
-
-      expect(updatedDate).to.not.equal(initialDate);
-      // Use type assertion instead of non-null assertion
-      if (updatedDate && initialDate) {
-        expect(new Date(updatedDate)).to.be.greaterThan(new Date(initialDate));
-      } else {
-        expect.fail("Dates should not be undefined or null");
-      }
     });
 
     it("retrieves all patients", async () => {
@@ -160,11 +119,6 @@ describe("DatabaseUserService", () => {
       } catch {
         // Document deletion might not be immediate in mocks
       }
-    });
-
-    it("cleans up expired accounts", async () => {
-      // Just test that the method doesn't throw
-      await userService.deleteExpiredAccounts();
     });
 
     it("marks account for deletion", async () => {

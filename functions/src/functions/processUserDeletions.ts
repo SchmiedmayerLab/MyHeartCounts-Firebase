@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 
 import { Storage } from "@google-cloud/storage";
+import { storageBucket } from "firebase-functions/params";
 import { logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import type { User } from "../models/index.js";
@@ -14,14 +15,13 @@ import { privilegedServiceAccount } from "./helpers.js";
 const storage = new Storage();
 
 export const deleteUserStorageFiles = async (userId: string): Promise<void> => {
-  const projectId = process.env.GCLOUD_PROJECT;
-  if (!projectId) {
-    logger.error("GCLOUD_PROJECT environment variable not set");
-    return;
+  const defaultBucket = storageBucket.value();
+  if (!defaultBucket) {
+    throw new Error("FIREBASE_CONFIG does not name a default storage bucket");
   }
 
   const bucketNames = [
-    `${projectId}.appspot.com`,
+    defaultBucket,
     process.env.DATA_COLLECTION_BUCKET,
   ].filter((name): name is string => !!name);
   const prefix = `users/${userId}/`;

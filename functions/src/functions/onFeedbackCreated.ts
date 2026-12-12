@@ -33,7 +33,7 @@ const formatTimestamp = (
   }
 };
 
-const lookupUserEmail = async (
+export const lookupUserEmail = async (
   accountId: unknown,
 ): Promise<string | undefined> => {
   if (typeof accountId !== "string") return undefined;
@@ -48,7 +48,7 @@ const lookupUserEmail = async (
   }
 };
 
-const formatFeedbackEmail = (
+export const formatFeedbackEmail = (
   feedbackId: string,
   data: Record<string, unknown>,
   userEmail: string | undefined,

@@ -4,21 +4,12 @@
 // SPDX-License-Identifier: MIT
 
 import { type Auth } from "firebase-admin/auth";
-import { type CollectionReference } from "firebase-admin/firestore";
 import { type Storage } from "firebase-admin/storage";
 import { logger } from "firebase-functions";
 import {
-  advanceDateByDays,
   type CustomSeedingOptions,
-  FHIRObservation,
-  LoincCode,
-  QuantityUnit,
-  QuestionnaireReference,
-  UserMessage,
   type UserSeedingOptions,
-  userSeedingOptionsSchema,
 } from "../../../models/index.js";
-import { type CollectionsService } from "../../database/collections.js";
 import { type DatabaseService } from "../../database/databaseService.js";
 import { SeedingService } from "../seedingService.js";
 
@@ -32,7 +23,7 @@ export class DebugDataService extends SeedingService {
   // Constructor
 
   constructor(auth: Auth, databaseService: DatabaseService, storage: Storage) {
-    super({ useIndicesAsKeys: true, path: "./data/debug/" });
+    super({ useIndicesAsKeys: true });
     this.auth = auth;
     this.databaseService = databaseService;
     this.storage = storage;
@@ -59,143 +50,6 @@ export class DebugDataService extends SeedingService {
       }
     });
     return userIds;
-  }
-
-  async seedUsers() {
-    const users = this.readJSONArray("users.json", userSeedingOptionsSchema);
-    const userIds = await Promise.all(
-      users.map((user) => this.createUser(user)),
-    );
-    return userIds;
-  }
-
-  async seedUserConsent(userId: string) {
-    await this.storage.bucket().upload("data/public/consent.pdf", {
-      destination: `users/${userId}/consent/consent.pdf`,
-      contentType: "application/pdf",
-    });
-  }
-
-  async seedPublicFiles() {
-    // Upload study definition
-    await this.storage.bucket().upload("data/public/studyDefinition.json", {
-      destination: "public/studyDefinition.json",
-      contentType: "application/json",
-      // Make it publicly accessible
-      metadata: {
-        cacheControl: "public, max-age=300",
-      },
-    });
-
-    // Upload consent PDF
-    await this.storage.bucket().upload("data/public/consent.pdf", {
-      destination: "public/consent.pdf",
-      contentType: "application/pdf",
-      // Make it publicly accessible
-      metadata: {
-        cacheControl: "public, max-age=300",
-      },
-    });
-
-    logger.info("Public files uploaded to Firebase Storage");
-
-    return "public/studyDefinition.json";
-  }
-
-  async seedUserMessages(userId: string, date: Date) {
-    const values = [
-      UserMessage.createInactive({
-        creationDate: date,
-      }),
-      UserMessage.createPreAppointment({
-        creationDate: date,
-        reference: `users/${userId}/appointments/0`,
-      }),
-      UserMessage.createSymptomQuestionnaire({
-        creationDate: date,
-        questionnaireReference: QuestionnaireReference.enUS,
-      }),
-      UserMessage.createVitals({
-        creationDate: date,
-      }),
-      UserMessage.createWeightGain({
-        creationDate: date,
-      }),
-      UserMessage.createWelcome({
-        creationDate: date,
-      }),
-    ];
-    await this.replaceCollection(
-      (collections) => collections.userMessages(userId),
-      values,
-    );
-  }
-
-  async seedClinicianMessages(
-    userId: string,
-    patients: Array<{
-      id: string;
-      name: string | undefined;
-    }>,
-  ) {
-    const values = patients.flatMap((patient) => [
-      UserMessage.createInactiveForClinician({
-        userId: patient.id,
-        userName: patient.name,
-        reference: "",
-      }),
-      UserMessage.createPreAppointmentForClinician({
-        userId: patient.id,
-        userName: patient.name,
-        reference: "",
-      }),
-      UserMessage.createWeightGainForClinician({
-        userId: patient.id,
-        userName: patient.name,
-        reference: "",
-      }),
-    ]);
-    await this.replaceCollection(
-      (collections) => collections.userMessages(userId),
-      values,
-    );
-  }
-
-  async seedUserHeartRateObservations(userId: string, date: Date) {
-    // This is just a list of pseudo-random numbers that is used to generate
-    // the different user collections
-    const randomNumbers = [
-      88, 42, 11, 71, 4, 0, 86, 15, 41, 1, 98, 85, 90, 47, 84, 3, 61, 6, 77, 76,
-      79, 63, 46, 53, 55, 78, 14, 34, 60, 92, 52, 43, 74, 87, 40, 10, 8, 69, 24,
-      37, 97, 57, 83, 49, 22, 95, 17, 18, 44, 5, 80, 50, 29, 58, 39, 2, 70, 16,
-      64, 56, 59, 19, 33, 99, 13, 23, 81, 27, 38, 65, 26, 45, 7, 72, 30, 28, 12,
-      73, 31, 89, 25, 36, 96, 91, 35, 48, 21, 62, 51, 9, 68, 82, 93, 94, 54, 32,
-      66, 20, 75, 67, 88, 42, 11, 71, 4, 0, 86, 15, 41, 1, 98, 85, 90, 47, 84,
-      3, 61, 6, 77, 76, 79, 63, 46, 53, 55, 78, 14, 34, 60, 92, 52, 43, 74, 87,
-      40, 10, 8, 69, 24, 37, 97, 57, 83, 49, 22, 95, 17, 18, 44, 5, 80, 50, 29,
-      58, 39, 2, 70, 16, 64, 56, 59, 19, 33, 99, 13, 23, 81, 27, 38, 65, 26, 45,
-      7, 72, 30, 28, 12, 73, 31, 89, 25, 36, 96, 91, 35, 48, 21, 62, 51, 9, 68,
-      82, 93, 94, 54, 32, 66, 20, 75, 67,
-    ].map((n) => n / 100);
-
-    const values = randomNumbers.map((number, index) =>
-      FHIRObservation.createSimple({
-        id: index.toString(),
-        date: advanceDateByDays(date, -index - 2),
-        value: 60 + number * 40,
-        unit: QuantityUnit.bpm,
-        code: LoincCode.heartRate,
-        subject: {
-          reference: `user/${userId}`,
-        },
-      }),
-    );
-
-    await this.replaceCollection(
-      (collections) =>
-        collections.userHealthObservations(userId, "heartRateObservations"),
-      values,
-    );
   }
 
   // Helpers
@@ -226,17 +80,5 @@ export class DebugDataService extends SeedingService {
       }
     });
     return authUser.uid;
-  }
-
-  private async replaceCollection<T>(
-    collection: (collections: CollectionsService) => CollectionReference<T>,
-    data: T[] | Record<string, T>,
-  ) {
-    await this.databaseService.runTransaction(
-      async (collections, transaction) => {
-        await this.deleteCollection(collection(collections), transaction);
-        this.setCollection(collection(collections), data, transaction);
-      },
-    );
   }
 }

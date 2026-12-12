@@ -3,16 +3,9 @@
 // SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
 // SPDX-License-Identifier: MIT
 
-import { setTimeout } from "timers/promises";
 import { type Auth } from "firebase-admin/auth";
-import { type UserRecord } from "firebase-functions/v1/auth";
 import { https, logger } from "firebase-functions/v2";
-import {
-  advanceDateByDays,
-  dateConverter,
-  User,
-  type UserAuth,
-} from "../../models/index.js";
+import { dateConverter, User, type UserAuth } from "../../models/index.js";
 import {
   type Document,
   type DatabaseService,
@@ -50,18 +43,6 @@ export class DatabaseUserService implements UserService {
       phoneNumber: auth.phoneNumber ?? undefined,
       photoURL: auth.photoURL ?? undefined,
     });
-  }
-
-  async updateClaims(userId: string): Promise<void> {
-    const user = await this.getUser(userId);
-    if (user === undefined) {
-      logger.error(
-        `DatabaseUserService.updateClaims(${userId}): User not found.`,
-      );
-      throw new https.HttpsError("not-found", "User not found.");
-    }
-    const claims = user.content.claims;
-    await this.auth.setCustomUserClaims(userId, claims);
   }
 
   // Invitation-related methods have been removed
@@ -109,32 +90,6 @@ export class DatabaseUserService implements UserService {
     return user;
   }
 
-  async finishUserEnrollment(user: Document<User>): Promise<void> {
-    let authUser: UserRecord | undefined;
-    let count = 0;
-    do {
-      try {
-        authUser = await this.auth.getUser(user.id);
-      } catch {
-        // Intentionally empty - user may not exist yet, will retry
-      }
-      count = await setTimeout(1_000, count + 1);
-      // beforeUserCreated has a timeout of 7 seconds
-    } while (authUser === undefined && count < 7);
-
-    if (authUser === undefined) {
-      logger.error(
-        `DatabaseUserService.finishUserEnrollment(${user.id}): Auth user not found in auth after 7 seconds.`,
-      );
-      throw new https.HttpsError(
-        "not-found",
-        "User not found in authentication service.",
-      );
-    }
-
-    // Skip copying invitation data since we're not using invitations
-  }
-
   // Users
 
   async getAllPatients(): Promise<Array<Document<User>>> {
@@ -147,14 +102,6 @@ export class DatabaseUserService implements UserService {
     return this.databaseService.getDocument<User>((collections) =>
       collections.users.doc(userId),
     );
-  }
-
-  async updateLastUploadDate(userId: string): Promise<void> {
-    return this.databaseService.runTransaction((collections, transaction) => {
-      transaction.update(collections.users.doc(userId), {
-        lastUploadDate: dateConverter.encode(new Date()),
-      });
-    });
   }
 
   async markAccountForDeletion(userId: string, markedAt: Date): Promise<void> {
@@ -313,33 +260,5 @@ export class DatabaseUserService implements UserService {
       );
       await this.auth.deleteUser(userId);
     });
-  }
-
-  async deleteExpiredAccounts(): Promise<void> {
-    const oneDayAgo = advanceDateByDays(new Date(), -1);
-    const promises: Array<Promise<void>> = [];
-    let pageToken: string | undefined = undefined;
-    do {
-      const usersResult = await this.auth.listUsers(1_000, pageToken);
-      pageToken = usersResult.pageToken;
-      for (const user of usersResult.users) {
-        if (
-          Object.keys(user.customClaims ?? {}).length === 0 &&
-          new Date(user.metadata.lastSignInTime) < oneDayAgo
-        ) {
-          promises.push(
-            this.auth
-              .deleteUser(user.uid)
-              .catch((error: unknown) =>
-                console.error(
-                  `Failed to delete expired account ${user.uid}: ${String(error)}`,
-                ),
-              ),
-          );
-        }
-      }
-    } while (pageToken !== undefined);
-
-    await Promise.all(promises);
   }
 }

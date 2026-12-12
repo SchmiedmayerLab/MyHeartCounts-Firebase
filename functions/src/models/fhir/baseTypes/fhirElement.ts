@@ -13,7 +13,6 @@ import {
   fhirCodeableConceptConverter,
   type FHIRCodeableConcept,
 } from "./fhirCodeableConcept.js";
-import { type FHIRCoding } from "./fhirCoding.js";
 import { type FHIRMeta, fhirMetaConverter } from "./fhirMeta.js";
 import { fhirQuantityConverter } from "./fhirQuantity.js";
 import { fhirReferenceConverter } from "./fhirReference.js";
@@ -171,38 +170,5 @@ export abstract class FHIRResource extends FHIRElement {
   constructor(input: FHIRResourceInput) {
     super(input);
     this.meta = input.meta;
-  }
-
-  // Methods
-
-  codes(
-    concept: FHIRCodeableConcept | undefined,
-    filter: FHIRCoding,
-  ): string[] {
-    return (
-      concept?.coding?.flatMap((coding) => {
-        if (filter.system && coding.system !== filter.system) return [];
-        if (filter.version && coding.version !== filter.version) return [];
-        return coding.code ? [coding.code] : [];
-      }) ?? []
-    );
-  }
-
-  containsCoding(
-    concept: FHIRCodeableConcept | undefined,
-    filter: FHIRCoding[],
-  ): boolean {
-    return filter.some(
-      (filterCoding) =>
-        concept?.coding?.some((coding) => {
-          if (filterCoding.code && coding.code !== filterCoding.code)
-            return false;
-          if (filterCoding.system && coding.system !== filterCoding.system)
-            return false;
-          if (filterCoding.version && coding.version !== filterCoding.version)
-            return false;
-          return true;
-        }) ?? false,
-    );
   }
 }

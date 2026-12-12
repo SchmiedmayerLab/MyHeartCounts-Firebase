@@ -3,23 +3,20 @@
 // SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
 // SPDX-License-Identifier: MIT
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unused-expressions */
-
 import { expect } from "chai";
 import { type Firestore } from "firebase-admin/firestore";
 import { describe, it } from "mocha";
 import {
   CodingSystem,
-  type FHIRObservation,
-  FHIRQuestionnaireResponse,
-  QuantityUnit,
+  type FHIRQuestionnaireResponse,
 } from "../../../models/index.js";
+import { CollectionsService } from "../../../services/database/collections.js";
 import { FirestoreService } from "../../../services/database/firestoreService.js";
-import { HeartRiskLdlParsingQuestionnaireResponseService } from "../../../services/questionnaireResponse/heartRiskLdlParsingService.js";
 import {
-  authoredAt,
+  heartRiskLdlLinkId,
+  HeartRiskLdlParsingQuestionnaireResponseService,
+} from "../../../services/questionnaireResponse/heartRiskLdlParsingService.js";
+import {
   groveQuestionnaireResponse,
   preGroveQuestionnaireResponse,
   questionnaireResponseDocument,
@@ -27,441 +24,210 @@ import {
 } from "../../helpers/questionnaireResponses.js";
 import { MockFirestore } from "../../mocks/firestore.js";
 
-describe("HeartRiskLdlParsingQuestionnaireResponseService", () => {
-  describe("handle method", () => {
-    it("should return false for non-matching questionnaire URLs", async () => {
-      const mockDatabaseService = {} as any;
+const ldlItem = (answer: unknown) => ({ linkId: heartRiskLdlLinkId, answer });
 
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire: "non-matching-questionnaire-url",
-          item: [],
-        }),
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.false;
-    });
-
-    it("should return false when no LDL value is found", async () => {
-      const mockDatabaseService = {} as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          item: [
-            {
-              linkId: "different-question-id",
-              answer: [{ valueString: "some value" }],
-            },
-          ],
-        }),
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.false;
-    });
-
-    it("should return false when LDL question has no answer", async () => {
-      const mockDatabaseService = {} as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          item: [
-            {
-              linkId: "1574e238-8804-4a17-fa5e-a764f094bd2b",
-              answer: [],
-            },
-          ],
-        }),
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.false;
-    });
-
-    it("should return true and store observation for valueInteger", async () => {
-      const mockDatabaseService = {
-        runTransaction: () => Promise.resolve(),
-      } as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          item: [
-            {
-              linkId: "1574e238-8804-4a17-fa5e-a764f094bd2b",
-              answer: [{ valueInteger: 120 }],
-            },
-          ],
-        }),
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.true;
-    });
-
-    it("should return true and store observation for valueDecimal", async () => {
-      const mockDatabaseService = {
-        runTransaction: () => Promise.resolve(),
-      } as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          item: [
-            {
-              linkId: "1574e238-8804-4a17-fa5e-a764f094bd2b",
-              answer: [{ valueDecimal: 125.5 }],
-            },
-          ],
-        }),
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.true;
-    });
-
-    it("should return true and store observation for valid valueString", async () => {
-      const mockDatabaseService = {
-        runTransaction: () => Promise.resolve(),
-      } as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          item: [
-            {
-              linkId: "1574e238-8804-4a17-fa5e-a764f094bd2b",
-              answer: [{ valueString: "130.75" }],
-            },
-          ],
-        }),
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.true;
-    });
-
-    it("should return false for non-numeric valueString", async () => {
-      const mockDatabaseService = {} as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          item: [
-            {
-              linkId: "1574e238-8804-4a17-fa5e-a764f094bd2b",
-              answer: [{ valueString: "not a number" }],
-            },
-          ],
-        }),
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.false;
-    });
-
-    it("should return false when answer has no numeric value type", async () => {
-      const mockDatabaseService = {} as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          item: [
-            {
-              linkId: "1574e238-8804-4a17-fa5e-a764f094bd2b",
-              answer: [{ valueBoolean: true }],
-            },
-          ],
-        }),
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.false;
-    });
-
-    it("should handle errors gracefully and rethrow", async () => {
-      const mockDatabaseService = {
-        runTransaction: () => Promise.reject(new Error("Database error")),
-      } as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: new FHIRQuestionnaireResponse({
-          id: "test-response",
-          authored: new Date(),
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          item: [
-            {
-              linkId: "1574e238-8804-4a17-fa5e-a764f094bd2b",
-              answer: [{ valueInteger: 120 }],
-            },
-          ],
-        }),
-      };
-
-      try {
-        await service.handle("test-user", mockResponse, { isNew: true });
-        expect.fail("Should have thrown an error");
-      } catch (error) {
-        expect(error).to.be.instanceOf(Error);
-        expect((error as Error).message).to.equal("Database error");
-      }
-    });
-
-    it("should handle extraction errors and return false", async () => {
-      const mockDatabaseService = {} as any;
-
-      const service = new HeartRiskLdlParsingQuestionnaireResponseService({
-        databaseService: mockDatabaseService,
-      });
-
-      // Create a response with a malformed content that will cause an error during extraction
-      const mockResponse = {
-        id: "test-response-id",
-        path: "users/test-user/questionnaireResponses/test-response-id",
-        lastUpdate: new Date(),
-        content: {
-          questionnaire:
-            "https://myheartcounts.stanford.edu/fhir/survey/heartRisk",
-          leafResponseItem: () => {
-            throw new Error("Extraction error");
-          },
-        } as any,
-      };
-
-      const result = await service.handle("test-user", mockResponse, {
-        isNew: true,
-      });
-
-      expect(result).to.be.false;
-    });
-  });
+const ucumQuantity = (value: number, code: string, unit: string) => ({
+  valueQuantity: { value, unit, system: CodingSystem.ucum, code },
 });
 
-const ldlLinkId = "1574e238-8804-4a17-fa5e-a764f094bd2b";
-const ldlCollection =
-  "HealthObservations_MHCCustomSampleTypeBloodLipidMeasurement";
-
-const storeLdlObservation = async (
-  id: string,
-  content: FHIRQuestionnaireResponse,
-): Promise<FHIRObservation> => {
+const makeService = () => {
+  const firestore = new MockFirestore();
   const databaseService = new FirestoreService(
-    new MockFirestore() as unknown as Firestore,
+    firestore as unknown as Firestore,
   );
   const service = new HeartRiskLdlParsingQuestionnaireResponseService({
     databaseService,
   });
-  const handled = await service.handle(
-    testUserId,
-    questionnaireResponseDocument(id, content),
-    { isNew: true },
-  );
-  expect(handled).to.equal(true);
+  const responses = new CollectionsService(
+    firestore as unknown as Firestore,
+  ).userQuestionnaireResponses(testUserId);
+  const document = () =>
+    firestore
+      .doc(`users/${testUserId}/stats/ldl-cholesterol/months/2026-08`)
+      .get()
+      .data() as { samples: Record<string, unknown[]> } | undefined;
+  // The `questionnaire` entries of the August 2026 `ldl-cholesterol` stats document.
+  const entries = () => document()?.samples.questionnaire;
+  // Writes the response, and handles the write event.
+  const handle = async (id: string, content: FHIRQuestionnaireResponse) => {
+    await responses.doc(id).set(content);
+    return service.handle(
+      testUserId,
+      questionnaireResponseDocument(id, content),
+      { isNew: true },
+    );
+  };
+  return { firestore, service, responses, document, entries, handle };
+};
 
-  const stored = await databaseService.getQuery((collections) =>
-    collections.userHealthObservations(testUserId, ldlCollection),
-  );
+// The entry an answer is stored as, authored at 2026-08-28T15:32:00Z.
+const expectStored = async (
+  content: FHIRQuestionnaireResponse,
+  milligramsPerDeciliter: number,
+) => {
+  const { handle, entries } = makeService();
+  expect(await handle("r1", content)).to.equal(true);
+  const stored = entries() as Array<Record<string, unknown>>;
   expect(stored).to.have.length(1);
-  expect(stored[0].path).to.equal(
-    `users/${testUserId}/${ldlCollection}/${stored[0].content.id}`,
-  );
-  expect(stored[0].content.derivedFrom?.[0].reference).to.equal(
-    `QuestionnaireResponse/${id}`,
-  );
-  return stored[0].content;
-};
-
-const expectLdlObservation = (observation: FHIRObservation, value: number) => {
   expect(
-    observation.code.coding?.map(({ system, code, display }) => ({
-      system,
-      code,
-      display,
-    })),
-  ).to.deep.equal([
-    { system: CodingSystem.loinc, code: "18262-6", display: undefined },
-    {
-      system: CodingSystem.mhcSampleType,
-      code: "MHCCustomSampleTypeBloodLipidMeasurement",
-      display: "LDL Cholesterol",
-    },
-    {
-      system: CodingSystem.mhcSampleTypeSuperseded,
-      code: "MHCCustomSampleTypeBloodLipidMeasurement",
-      display: "LDL Cholesterol",
-    },
-  ]);
-  expect(observation.valueQuantity).to.deep.include(
-    QuantityUnit.mg_dL.fhirQuantity(value),
-  );
-  expect(observation.effectiveDateTime?.toISOString()).to.equal(
-    authoredAt.toISOString(),
-  );
+    Object.keys(stored[0]).sort((lhs, rhs) => lhs.localeCompare(rhs)),
+  ).to.deep.equal(["date", "unit", "value"]);
+  expect(stored[0].date).to.equal("2026-08-28T15:32:00+00:00");
+  expect(stored[0].unit).to.equal("mg/dL");
+  expect(stored[0].value).to.be.closeTo(milligramsPerDeciliter, 1e-9);
 };
 
-describe("HeartRiskLdlParsingQuestionnaireResponseService observation shape", () => {
-  it("should store a Grove LDL answer as an observation both app generations read", async () => {
-    const id = "2f9d7c1a-4b3e-4a5c-8d6e-7f8a9b0c1d2e";
-    const content = groveQuestionnaireResponse("heartRisk", id, [
-      {
-        linkId: ldlLinkId,
-        answer: [
-          {
-            valueQuantity: {
-              value: 132,
-              unit: "milligram per deciliter",
-              system: CodingSystem.ucum,
-              code: "mg/dL",
-            },
-          },
-        ],
-      },
-    ]);
-    expectLdlObservation(await storeLdlObservation(id, content), 132);
+const expectNothingStored = async (content: FHIRQuestionnaireResponse) => {
+  const { handle, entries } = makeService();
+  await handle("r1", content);
+  expect(entries()).to.equal(undefined);
+};
+
+describe("HeartRiskLdlParsingQuestionnaireResponseService", () => {
+  it("ignores other questionnaires", async () => {
+    const { handle, entries } = makeService();
+    expect(
+      await handle(
+        "r1",
+        groveQuestionnaireResponse("who5", "r1", [
+          ldlItem([{ valueDecimal: 120 }]),
+        ]),
+      ),
+    ).to.equal(false);
+    expect(entries()).to.equal(undefined);
   });
 
-  it("should store a pre-Grove LDL answer as an observation both app generations read", async () => {
-    const id = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
-    const content = preGroveQuestionnaireResponse("heartRisk", id, [
-      {
-        linkId: ldlLinkId,
-        answer: [{ valueQuantity: { value: 118, unit: "mg/dL" } }],
-      },
-    ]);
-    expectLdlObservation(await storeLdlObservation(id, content), 118);
+  it("stores nothing for a response without an LDL answer", async () => {
+    await expectNothingStored(
+      groveQuestionnaireResponse("heartRisk", "r1", [ldlItem([])]),
+    );
+    await expectNothingStored(
+      groveQuestionnaireResponse("heartRisk", "r1", []),
+    );
   });
 
-  it("should convert an LDL answer given in mmol/L to mg/dL", async () => {
-    const id = "6c1e2b9a-3d4f-4e5a-9b8c-0d1e2f3a4b5c";
-    const content = groveQuestionnaireResponse("heartRisk", id, [
-      {
-        linkId: ldlLinkId,
-        answer: [
-          {
-            valueQuantity: {
-              value: 3,
-              unit: "millimole per litre",
-              system: CodingSystem.ucum,
-              code: "mmol/L",
-            },
-          },
-        ],
-      },
+  it("stores nothing for a non-numeric LDL answer", async () => {
+    await expectNothingStored(
+      groveQuestionnaireResponse("heartRisk", "r1", [
+        ldlItem([{ valueString: "not a number" }]),
+      ]),
+    );
+    await expectNothingStored(
+      groveQuestionnaireResponse("heartRisk", "r1", [
+        ldlItem([{ valueBoolean: true }]),
+      ]),
+    );
+  });
+
+  it("stores a Grove LDL answer in mg/dL", async () => {
+    await expectStored(
+      groveQuestionnaireResponse("heartRisk", "r1", [
+        ldlItem([ucumQuantity(132, "mg/dL", "milligram per deciliter")]),
+      ]),
+      132,
+    );
+  });
+
+  it("stores a pre-Grove LDL answer in mg/dL", async () => {
+    await expectStored(
+      preGroveQuestionnaireResponse("heartRisk", "r1", [
+        ldlItem([{ valueQuantity: { value: 118, unit: "mg/dL" } }]),
+      ]),
+      118,
+    );
+  });
+
+  it("treats integer, decimal and numeric string answers, and unknown units, as mg/dL", async () => {
+    for (const [answer, value] of [
+      [{ valueInteger: 130 }, 130],
+      [{ valueDecimal: 128.5 }, 128.5],
+      [{ valueString: "125" }, 125],
+      [{ valueQuantity: { value: 140, unit: "mg/dl" } }, 140],
+    ] as const) {
+      await expectStored(
+        preGroveQuestionnaireResponse("heartRisk", "r1", [ldlItem([answer])]),
+        value,
+      );
+    }
+  });
+
+  it("converts an LDL answer given in mmol/L to mg/dL", async () => {
+    await expectStored(
+      groveQuestionnaireResponse("heartRisk", "r1", [
+        ldlItem([ucumQuantity(3, "mmol/L", "millimole per litre")]),
+      ]),
+      3 * 38.67,
+    );
+  });
+
+  it("stores a response only once, however often it is handled", async () => {
+    const { handle, entries } = makeService();
+    const content = groveQuestionnaireResponse("heartRisk", "r1", [
+      ldlItem([{ valueDecimal: 120 }]),
     ]);
-    expectLdlObservation(await storeLdlObservation(id, content), 3 * 38.67);
+    await handle("r1", content);
+    await handle("r1", content);
+    expect(entries()).to.have.length(1);
+  });
+
+  it("keeps the other sources' entries, and removes its own when the response is deleted", async () => {
+    const { firestore, service, handle, responses, document } = makeService();
+    const legacyEntry = {
+      date: "2026-08-02T09:00:00-07:00",
+      unit: "mg/dL",
+      value: 140,
+    };
+    firestore.replaceAll({
+      [`users/${testUserId}/stats/ldl-cholesterol/months`]: {
+        "2026-08": {
+          version: 0,
+          metric: "ldl-cholesterol",
+          samples: { "legacy-observation": [legacyEntry] },
+        },
+      },
+    });
+    const content = groveQuestionnaireResponse("heartRisk", "r1", [
+      ldlItem([{ valueDecimal: 120 }]),
+    ]);
+    await handle("r1", content);
+    expect(document()?.samples["legacy-observation"]).to.deep.equal([
+      legacyEntry,
+    ]);
+    expect(document()?.samples.questionnaire).to.have.length(1);
+
+    await responses.doc("r1").delete();
+    expect(
+      await service.handleDeletion(
+        testUserId,
+        questionnaireResponseDocument("r1", content),
+      ),
+    ).to.equal(true);
+    expect(document()?.samples).to.deep.equal({
+      "legacy-observation": [legacyEntry],
+    });
+  });
+
+  it("rethrows database errors", async () => {
+    const service = new HeartRiskLdlParsingQuestionnaireResponseService({
+      databaseService: {
+        runTransaction: () => Promise.reject(new Error("Database error")),
+      } as unknown as FirestoreService,
+    });
+    let thrown: unknown;
+    try {
+      await service.handle(
+        testUserId,
+        questionnaireResponseDocument(
+          "r1",
+          groveQuestionnaireResponse("heartRisk", "r1", [
+            ldlItem([{ valueDecimal: 120 }]),
+          ]),
+        ),
+        { isNew: true },
+      );
+    } catch (error) {
+      thrown = error;
+    }
+    expect((thrown as Error).message).to.equal("Database error");
   });
 });

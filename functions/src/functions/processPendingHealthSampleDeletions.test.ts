@@ -5,8 +5,10 @@
 
 import { expect } from "chai";
 import { Timestamp } from "firebase-admin/firestore";
+import { type ScheduledEvent } from "firebase-functions/v2/scheduler";
 import { HealthSampleDeletionQueueService } from "../services/healthSamples/healthSampleDeletionQueueService.js";
 import { describeWithEmulators } from "../tests/functions/testEnvironment.js";
+import { processPendingHealthSampleDeletions } from "./processPendingHealthSampleDeletions.js";
 
 describeWithEmulators(
   "function: processPendingHealthSampleDeletions",
@@ -40,12 +42,15 @@ describeWithEmulators(
           nextRetryAt: Timestamp.fromMillis(0),
         });
 
-      // Directly invoke the queue service (same as the scheduled function does)
-      const queueService = new HealthSampleDeletionQueueService(env.firestore);
-      const result = await queueService.processQueue();
+      await processPendingHealthSampleDeletions.run({} as ScheduledEvent);
 
-      expect(result.processed).to.equal(1);
-      expect(result.succeeded).to.equal(1);
+      const sample = await env.firestore
+        .collection("users")
+        .doc(userId)
+        .collection("HealthObservations_HKQuantityTypeIdentifierHeartRate")
+        .doc("doc1")
+        .get();
+      expect(sample.get("status")).to.equal("entered-in-error");
 
       // Verify queue is empty
       const pendingSnapshot = await env.firestore

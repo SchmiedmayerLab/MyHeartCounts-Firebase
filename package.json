@@ -12,10 +12,6 @@
     "type": "git",
     "url": "https://github.com/SchmiedmayerLab/MyHeartCounts-Firebase"
   },
-  "dependencies": {
-    "firebase-admin": "^13.7.0",
-    "luxon": "^3.7.2"
-  },
   "scripts": {
     "install": "npm --prefix functions install",
     "lint": "npm --prefix functions run lint",
@@ -28,12 +24,5 @@
     "serve": "npm --prefix functions run serve",
     "serve:seeded": "npm --prefix functions run serve:seeded",
     "deploy:datacollection-rules": "firebase deploy --only storage --config firebase.datacollection.json"
-  },
-  "devDependencies": {
-    "@types/luxon": "^3.7.1"
-  },
-  "overrides": {
-    "fast-xml-parser": "^5.3.4",
-    "http-proxy-agent": "^7.0.2"
   }
 }

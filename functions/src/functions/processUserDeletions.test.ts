@@ -12,6 +12,7 @@ describe("function: processUserDeletions", () => {
   let storageStub: SinonStub;
   let getFilesStub: SinonStub;
   let deleteStub: SinonStub;
+  const originalConfig = process.env.FIREBASE_CONFIG;
 
   beforeEach(() => {
     deleteStub = stub();
@@ -24,12 +25,16 @@ describe("function: processUserDeletions", () => {
     storageStub = stub(Storage.prototype, "bucket").returns(
       bucketStub as unknown as Bucket,
     );
-    process.env.GCLOUD_PROJECT = "test-project";
+    process.env.FIREBASE_CONFIG = JSON.stringify({
+      projectId: "test-project",
+      storageBucket: "test-project.firebasestorage.app",
+    });
   });
 
   afterEach(() => {
     restore();
-    delete process.env.GCLOUD_PROJECT;
+    if (originalConfig === undefined) delete process.env.FIREBASE_CONFIG;
+    else process.env.FIREBASE_CONFIG = originalConfig;
     delete process.env.DATA_COLLECTION_BUCKET;
   });
 
@@ -57,7 +62,8 @@ describe("function: processUserDeletions", () => {
       await deleteUserStorageFiles("testuser");
 
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      expect(storageStub.calledOnceWith("test-project.appspot.com")).to.be.true;
+      expect(storageStub.calledOnceWith("test-project.firebasestorage.app")).to
+        .be.true;
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       expect(getFilesStub.calledOnceWith({ prefix: "users/testuser/" })).to.be
         .true;
@@ -83,13 +89,33 @@ describe("function: processUserDeletions", () => {
       await deleteUserStorageFiles("testuser");
 
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      expect(storageStub.calledWith("test-project.appspot.com")).to.be.true;
+      expect(storageStub.calledWith("test-project.firebasestorage.app")).to.be
+        .true;
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       expect(storageStub.calledWith("test-datacollection")).to.be.true;
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       expect(getFilesStub.calledTwice).to.be.true;
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       expect(mockFile.delete.calledTwice).to.be.true;
+    });
+
+    it("throws without deleting when the default bucket is unknown", async () => {
+      process.env.FIREBASE_CONFIG = JSON.stringify({
+        projectId: "test-project",
+      });
+      process.env.DATA_COLLECTION_BUCKET = "test-datacollection";
+
+      const { deleteUserStorageFiles } =
+        await import("./processUserDeletions.js");
+
+      try {
+        await deleteUserStorageFiles("testuser");
+        expect.fail("Should have thrown an error");
+      } catch (error) {
+        expect((error as Error).message).to.include("default storage bucket");
+      }
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      expect(storageStub.notCalled).to.be.true;
     });
 
     it("handles empty file list", async () => {

@@ -9,13 +9,14 @@ import { describe, it } from "mocha";
 import {
   CodingSystem,
   type FHIRQuestionnaireResponse,
-  FHIRObservationStatus,
-  QuantityUnit,
 } from "../../../models/index.js";
+import { CollectionsService } from "../../../services/database/collections.js";
 import { FirestoreService } from "../../../services/database/firestoreService.js";
-import { HeartRiskHbA1cParsingQuestionnaireResponseService } from "../../../services/questionnaireResponse/heartRiskHbA1cParsingService.js";
 import {
-  authoredAt,
+  heartRiskHbA1cLinkId,
+  HeartRiskHbA1cParsingQuestionnaireResponseService,
+} from "../../../services/questionnaireResponse/heartRiskHbA1cParsingService.js";
+import {
   groveQuestionnaireResponse,
   preGroveQuestionnaireResponse,
   questionnaireResponseDocument,
@@ -23,105 +24,89 @@ import {
 } from "../../helpers/questionnaireResponses.js";
 import { MockFirestore } from "../../mocks/firestore.js";
 
-const hbA1cLinkId = "ad91308f-3d7c-407e-b4eb-6dcbfade7497";
-const hbA1cCollection = "HealthObservations_MHCCustomSampleTypeBloodGlucoseA1c";
+const hbA1cItem = (answer: unknown) => ({
+  linkId: heartRiskHbA1cLinkId,
+  answer,
+});
 
-const hbA1cItem = (answer: unknown) => ({ linkId: hbA1cLinkId, answer });
-
-const handle = async (id: string, content: FHIRQuestionnaireResponse) => {
-  const databaseService = new FirestoreService(
-    new MockFirestore() as unknown as Firestore,
-  );
+const makeService = () => {
+  const firestore = new MockFirestore();
   const service = new HeartRiskHbA1cParsingQuestionnaireResponseService({
-    databaseService,
+    databaseService: new FirestoreService(firestore as unknown as Firestore),
   });
-  const handled = await service.handle(
-    testUserId,
-    questionnaireResponseDocument(id, content),
-    { isNew: true },
-  );
-  const stored = await databaseService.getQuery((collections) =>
-    collections.userHealthObservations(testUserId, hbA1cCollection),
-  );
-  return { handled, stored };
+  const responses = new CollectionsService(
+    firestore as unknown as Firestore,
+  ).userQuestionnaireResponses(testUserId);
+  // The `questionnaire` entries of the August 2026 `hba1c` stats document.
+  const entries = () =>
+    (
+      firestore
+        .doc(`users/${testUserId}/stats/hba1c/months/2026-08`)
+        .get()
+        .data() as { samples: Record<string, unknown[]> } | undefined
+    )?.samples.questionnaire;
+  // Writes the response, and handles the write event.
+  const handle = async (id: string, content: FHIRQuestionnaireResponse) => {
+    await responses.doc(id).set(content);
+    return service.handle(
+      testUserId,
+      questionnaireResponseDocument(id, content),
+      { isNew: true },
+    );
+  };
+  return { service, responses, entries, handle };
 };
 
+// The entry an answer is stored as, authored at 2026-08-28T15:32:00Z.
 const expectStored = async (
-  id: string,
   content: FHIRQuestionnaireResponse,
   percent: number,
 ) => {
-  const { handled, stored } = await handle(id, content);
-  expect(handled).to.equal(true);
+  const { handle, entries } = makeService();
+  expect(await handle("r1", content)).to.equal(true);
+  const stored = entries() as Array<Record<string, unknown>>;
   expect(stored).to.have.length(1);
-  const observation = stored[0].content;
-  expect(stored[0].id).to.equal(observation.id);
-  expect(stored[0].path).to.equal(
-    `users/${testUserId}/${hbA1cCollection}/${observation.id}`,
-  );
-  expect(observation.derivedFrom?.[0].reference).to.equal(
-    `QuestionnaireResponse/${id}`,
-  );
-  expect(observation.status).to.equal(FHIRObservationStatus.final);
   expect(
-    observation.code.coding?.map(({ system, code, display }) => ({
-      system,
-      code,
-      display,
-    })),
-  ).to.deep.equal([
-    {
-      system: CodingSystem.loinc,
-      code: "4548-4",
-      display: "Hemoglobin A1c/Hemoglobin.total in Blood",
-    },
-    {
-      system: CodingSystem.mhcSampleType,
-      code: "MHCCustomSampleTypeBloodGlucoseA1c",
-      display: "Hemoglobin A1c",
-    },
-    {
-      system: CodingSystem.mhcSampleTypeSuperseded,
-      code: "MHCCustomSampleTypeBloodGlucoseA1c",
-      display: "Hemoglobin A1c",
-    },
-  ]);
-  expect(observation.valueQuantity).to.deep.include(
-    QuantityUnit.percent_hba1c.fhirQuantity(percent),
-  );
-  expect(observation.effectiveDateTime?.toISOString()).to.equal(
-    authoredAt.toISOString(),
-  );
+    Object.keys(stored[0]).sort((lhs, rhs) => lhs.localeCompare(rhs)),
+  ).to.deep.equal(["date", "unit", "value"]);
+  expect(stored[0].date).to.equal("2026-08-28T15:32:00+00:00");
+  expect(stored[0].unit).to.equal("%");
+  expect(stored[0].value).to.be.closeTo(percent, 0.01);
 };
 
-const expectIgnored = async (content: FHIRQuestionnaireResponse) => {
-  const { handled, stored } = await handle("r1", content);
-  expect(handled).to.equal(false);
-  expect(stored).to.have.length(0);
+const expectNothingStored = async (content: FHIRQuestionnaireResponse) => {
+  const { handle, entries } = makeService();
+  await handle("r1", content);
+  expect(entries()).to.equal(undefined);
 };
 
 describe("HeartRiskHbA1cParsingQuestionnaireResponseService", () => {
   it("ignores other questionnaires", async () => {
-    await expectIgnored(
-      groveQuestionnaireResponse("who5", "r1", [
-        hbA1cItem([{ valueDecimal: 6.5 }]),
-      ]),
-    );
+    const { handle, entries } = makeService();
+    expect(
+      await handle(
+        "r1",
+        groveQuestionnaireResponse("who5", "r1", [
+          hbA1cItem([{ valueDecimal: 6.5 }]),
+        ]),
+      ),
+    ).to.equal(false);
+    expect(entries()).to.equal(undefined);
   });
 
-  it("ignores a response without an HbA1c answer", async () => {
-    await expectIgnored(
+  it("stores nothing for a response without an HbA1c answer", async () => {
+    await expectNothingStored(
       groveQuestionnaireResponse("heartRisk", "r1", [hbA1cItem([])]),
     );
   });
 
-  it("ignores a non-numeric HbA1c answer", async () => {
-    await expectIgnored(
+  it("stores nothing for a non-numeric HbA1c answer", async () => {
+    await expectNothingStored(
       groveQuestionnaireResponse("heartRisk", "r1", [
         hbA1cItem([{ valueString: "not a number" }]),
       ]),
     );
-    await expectIgnored(
+    await expectNothingStored(
       groveQuestionnaireResponse("heartRisk", "r1", [
         hbA1cItem([{ valueBoolean: true }]),
       ]),
@@ -129,10 +114,8 @@ describe("HeartRiskHbA1cParsingQuestionnaireResponseService", () => {
   });
 
   it("stores a Grove HbA1c answer in % unchanged", async () => {
-    const id = "3b0e8d2a-5c4f-4b6d-9e7f-8a9b0c1d2e3f";
     await expectStored(
-      id,
-      groveQuestionnaireResponse("heartRisk", id, [
+      groveQuestionnaireResponse("heartRisk", "r1", [
         hbA1cItem([
           {
             valueQuantity: {
@@ -149,10 +132,8 @@ describe("HeartRiskHbA1cParsingQuestionnaireResponseService", () => {
   });
 
   it("stores a pre-Grove HbA1c answer in % unchanged", async () => {
-    const id = "8c7d6e5f-4a3b-4c2d-9e1f-0a9b8c7d6e5f";
     await expectStored(
-      id,
-      preGroveQuestionnaireResponse("heartRisk", id, [
+      preGroveQuestionnaireResponse("heartRisk", "r1", [
         hbA1cItem([{ valueQuantity: { value: 5.4, unit: "%" } }]),
       ]),
       5.4,
@@ -166,7 +147,6 @@ describe("HeartRiskHbA1cParsingQuestionnaireResponseService", () => {
       [{ valueString: "5.7" }, 5.7],
     ] as const) {
       await expectStored(
-        "r1",
         preGroveQuestionnaireResponse("heartRisk", "r1", [hbA1cItem([answer])]),
         percent,
       );
@@ -174,10 +154,8 @@ describe("HeartRiskHbA1cParsingQuestionnaireResponseService", () => {
   });
 
   it("converts an HbA1c answer given in mmol/mol to %", async () => {
-    const id = "7d2f3c0b-4e5a-4f6b-8c9d-1e2f3a4b5c6d";
-    const { stored } = await handle(
-      id,
-      groveQuestionnaireResponse("heartRisk", id, [
+    await expectStored(
+      groveQuestionnaireResponse("heartRisk", "r1", [
         hbA1cItem([
           {
             valueQuantity: {
@@ -189,9 +167,26 @@ describe("HeartRiskHbA1cParsingQuestionnaireResponseService", () => {
           },
         ]),
       ]),
+      // Offset formula, not a factor of 10.
+      6.54,
     );
-    // Offset formula, not a factor of 10.
-    expect(stored[0].content.valueQuantity?.value).to.be.closeTo(6.54, 0.01);
+  });
+
+  it("stores a response only once, and removes it when the response is deleted", async () => {
+    const { service, handle, responses, entries } = makeService();
+    const content = groveQuestionnaireResponse("heartRisk", "r1", [
+      hbA1cItem([{ valueDecimal: 6.5 }]),
+    ]);
+    await handle("r1", content);
+    await handle("r1", content);
+    expect(entries()).to.have.length(1);
+
+    await responses.doc("r1").delete();
+    await service.handleDeletion(
+      testUserId,
+      questionnaireResponseDocument("r1", content),
+    );
+    expect(entries()).to.equal(undefined);
   });
 
   it("rethrows database errors", async () => {

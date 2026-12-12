@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 
 import { type FHIRQuantity } from "../fhir/baseTypes/fhirQuantity.js";
-import { type Observation } from "../types/observation.js";
 import { CodingSystem } from "./codes.js";
 
 export class QuantityUnit {
@@ -114,33 +113,6 @@ export class QuantityUnit {
 
   // Methods
 
-  isUsedIn(other: FHIRQuantity): boolean {
-    return (
-      this.code === other.code &&
-      this.system === other.system &&
-      this.unit === other.unit
-    );
-  }
-
-  equals(other: QuantityUnit): boolean {
-    return (
-      this.code === other.code &&
-      this.system === other.system &&
-      this.unit === other.unit
-    );
-  }
-
-  convert(observation: Observation): Observation | undefined {
-    const converter = QuantityUnitConverter.allValues.find(
-      (converter) =>
-        converter.sourceUnit.equals(observation.unit) &&
-        converter.targetUnit.equals(this),
-    );
-    if (!converter) return undefined;
-    const value = converter.convert(observation.value);
-    return value ? { ...observation, value, unit: this } : undefined;
-  }
-
   fhirQuantity(value: number): FHIRQuantity {
     return {
       system: this.system,
@@ -149,135 +121,4 @@ export class QuantityUnit {
       unit: this.unit,
     };
   }
-
-  valueOf(quantity: FHIRQuantity | undefined): number | undefined {
-    if (!quantity?.value) return undefined;
-    if (this.isUsedIn(quantity)) return quantity.value;
-
-    const converter = QuantityUnitConverter.allValues.find(
-      (converter) =>
-        converter.sourceUnit.isUsedIn(quantity) &&
-        converter.targetUnit.equals(this),
-    );
-    if (!converter) return undefined;
-    return converter.convert(quantity.value);
-  }
-}
-
-class QuantityUnitConverter {
-  readonly sourceUnit: QuantityUnit;
-  readonly targetUnit: QuantityUnit;
-  readonly convert: (value: number) => number;
-
-  constructor(
-    sourceUnit: QuantityUnit,
-    targetUnit: QuantityUnit,
-    convert: (value: number) => number,
-  ) {
-    this.sourceUnit = sourceUnit;
-    this.targetUnit = targetUnit;
-    this.convert = convert;
-  }
-
-  static readonly allValues = [
-    // Weight conversions
-    new QuantityUnitConverter(
-      QuantityUnit.lbs,
-      QuantityUnit.kg,
-      (value) => value * 0.45359237,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.kg,
-      QuantityUnit.lbs,
-      (value) => value / 0.45359237,
-    ),
-
-    // Distance conversions
-    new QuantityUnitConverter(
-      QuantityUnit.meters,
-      QuantityUnit.kilometers,
-      (value) => value / 1000,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.kilometers,
-      QuantityUnit.meters,
-      (value) => value * 1000,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.meters,
-      QuantityUnit.miles,
-      (value) => value / 1609.344,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.miles,
-      QuantityUnit.meters,
-      (value) => value * 1609.344,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.kilometers,
-      QuantityUnit.miles,
-      (value) => value / 1.609344,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.miles,
-      QuantityUnit.kilometers,
-      (value) => value * 1.609344,
-    ),
-
-    // Time conversions
-    new QuantityUnitConverter(
-      QuantityUnit.seconds,
-      QuantityUnit.minutes,
-      (value) => value / 60,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.minutes,
-      QuantityUnit.seconds,
-      (value) => value * 60,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.minutes,
-      QuantityUnit.hours,
-      (value) => value / 60,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.hours,
-      QuantityUnit.minutes,
-      (value) => value * 60,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.seconds,
-      QuantityUnit.hours,
-      (value) => value / 3600,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.hours,
-      QuantityUnit.seconds,
-      (value) => value * 3600,
-    ),
-
-    // Temperature conversions
-    new QuantityUnitConverter(
-      QuantityUnit.celsius,
-      QuantityUnit.fahrenheit,
-      (value) => (value * 9) / 5 + 32,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.fahrenheit,
-      QuantityUnit.celsius,
-      (value) => ((value - 32) * 5) / 9,
-    ),
-
-    // Height conversions
-    new QuantityUnitConverter(
-      QuantityUnit.cm_height,
-      QuantityUnit.in_height,
-      (value) => value / 2.54,
-    ),
-    new QuantityUnitConverter(
-      QuantityUnit.in_height,
-      QuantityUnit.cm_height,
-      (value) => value * 2.54,
-    ),
-  ];
 }

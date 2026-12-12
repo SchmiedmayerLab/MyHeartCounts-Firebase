@@ -18,11 +18,26 @@ export class MultiQuestionnaireResponseService extends QuestionnaireResponseServ
   async handle(
     userId: string,
     response: Document<FHIRQuestionnaireResponse>,
-    options: { isNew: boolean },
+    options: {
+      isNew: boolean;
+      previous?: Document<FHIRQuestionnaireResponse>;
+    },
   ): Promise<boolean> {
     let anyHandled = false;
     for (const component of this.components) {
       const handled = await component.handle(userId, response, options);
+      if (handled) anyHandled = true;
+    }
+    return anyHandled;
+  }
+
+  override async handleDeletion(
+    userId: string,
+    response: Document<FHIRQuestionnaireResponse>,
+  ): Promise<boolean> {
+    let anyHandled = false;
+    for (const component of this.components) {
+      const handled = await component.handleDeletion(userId, response);
       if (handled) anyHandled = true;
     }
     return anyHandled;

@@ -7,8 +7,8 @@
 // uploads from Cloud Storage into Firestore, then deletes the processed source
 // files. Intended for use after the `onArchivedLiveHealthSampleUploaded` trigger
 // has been temporarily disabled — Storage finalize triggers do not fire
-// retroactively, so accumulated files must be processed by this script before
-// re-enabling the trigger.
+// retroactively, so accumulated files must be processed by this script right
+// after re-enabling the trigger.
 //
 // Default mode is DRY-RUN (lists files only). Pass --apply to actually process.
 //

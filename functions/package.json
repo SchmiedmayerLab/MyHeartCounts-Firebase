@@ -25,25 +25,17 @@
   },
   "main": "lib/index.js",
   "dependencies": {
-    "@resvg/resvg-js": "^2.6.2",
-    "d3": "^7.9.0",
     "firebase-admin": "^13.7.0",
     "firebase-functions": "^7.1.1",
     "fzstd": "^0.1.1",
-    "jsdom": "^27.4.0",
-    "jspdf": "^4.2.1",
-    "jspdf-autotable": "^5.0.2",
     "luxon": "^3.7.2",
     "nodemailer": "^10.2.1",
     "openai": "^6.17.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^5.0.0",
     "@schmiedmayerlab/grove-configurations": "^0.1.2",
     "@types/chai": "^5.2.3",
-    "@types/d3": "^7.4.3",
-    "@types/jsdom": "^27.0.0",
     "@types/luxon": "^3.4.2",
     "@types/mocha": "^10.0.7",
     "@types/node": "^22",
@@ -61,7 +53,6 @@
   "private": true,
   "overrides": {
     "fast-xml-parser": "^5.3.4",
-    "undici": "^6.22.1",
     "diff": "^8.0.3",
     "serialize-javascript": "^7.0.4",
     "http-proxy-agent": "^7.0.2"

@@ -112,6 +112,61 @@ jobs:
     secrets:
       GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64 }}
 
+  # Data collection bucket rules are deployed for every project that maps the `datacollection` storage target in .firebaserc.
+  datacollectiontarget:
+    name: Check Data Collection Bucket Targets
+    needs: [determineenvironment, vars]
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+      configured_production_us: ${{ steps.check.outputs.configured_production_us }}
+      configured_production_uk: ${{ steps.check.outputs.configured_production_uk }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check .firebaserc
+        id: check
+        env:
+          ENVIRONMENT: ${{ needs.determineenvironment.outputs.environment }}
+          PROJECT_ID: ${{ needs.vars.outputs.FIREBASE_PROJECT_ID }}
+          PROJECT_ID_PRODUCTION_US: ${{ needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_US }}
+          PROJECT_ID_PRODUCTION_UK: ${{ needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_UK }}
+        run: |
+          check() {
+            local output="$1" project="$2"
+            if jq -e --arg project "$project" '.targets[$project].storage.datacollection | length > 0' .firebaserc > /dev/null; then
+              echo "$output=true" >> "$GITHUB_OUTPUT"
+            elif [ $? -eq 1 ]; then
+              echo "::notice::No datacollection storage target for '$project' in .firebaserc; skipping the data collection bucket rules."
+              echo "$output=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Unable to read the datacollection storage target from .firebaserc."
+              exit 1
+            fi
+          }
+          if [ "$ENVIRONMENT" = "production" ]; then
+            check configured_production_us "$PROJECT_ID_PRODUCTION_US"
+            check configured_production_uk "$PROJECT_ID_PRODUCTION_UK"
+          else
+            check configured "$PROJECT_ID"
+          fi
+
+  deploydatacollectionrules:
+    name: Deploy Data Collection Bucket Rules
+    if: needs.determineenvironment.outputs.environment != 'production' && needs.datacollectiontarget.outputs.configured == 'true'
+    needs: [buildandtest, datacollectiontarget, determineenvironment, vars]
+    uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy.yml@v0.5
+    permissions:
+      contents: read
+    with:
+      nodeVersion: '22'
+      environment: ${{ needs.determineenvironment.outputs.environment }}
+      arguments: '--only storage --config firebase.datacollection.json --project ${{ needs.vars.outputs.FIREBASE_PROJECT_ID }}'
+    secrets:
+      GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64 }}
+
   # Deploy to US first
   deployfirebase-production-us:
     name: Deploy Firebase Project (Production US)
@@ -144,5 +199,33 @@ jobs:
       customcommand: "npm run prepare"
       environment: production
       arguments: '--project ${{ needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_UK }}'
+    secrets:
+      GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64_PRODUCTION_UK }}
+
+  deploydatacollectionrules-production-us:
+    name: Deploy Data Collection Bucket Rules (Production US)
+    if: needs.determineenvironment.outputs.environment == 'production' && needs.datacollectiontarget.outputs.configured_production_us == 'true'
+    needs: [buildandtest, datacollectiontarget, determineenvironment, vars]
+    uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy.yml@v0.5
+    permissions:
+      contents: read
+    with:
+      nodeVersion: '22'
+      environment: production
+      arguments: '--only storage --config firebase.datacollection.json --project ${{ needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_US }}'
+    secrets:
+      GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64_PRODUCTION_US }}
+
+  deploydatacollectionrules-production-uk:
+    name: Deploy Data Collection Bucket Rules (Production UK)
+    if: needs.determineenvironment.outputs.environment == 'production' && needs.datacollectiontarget.outputs.configured_production_uk == 'true'
+    needs: [buildandtest, datacollectiontarget, determineenvironment, vars]
+    uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy.yml@v0.5
+    permissions:
+      contents: read
+    with:
+      nodeVersion: '22'
+      environment: production
+      arguments: '--only storage --config firebase.datacollection.json --project ${{ needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_UK }}'
     secrets:
       GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64_PRODUCTION_UK }}

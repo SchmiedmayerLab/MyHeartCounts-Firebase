@@ -63,6 +63,7 @@ My Heart Counts Firebase makes extensive usage of both the Firestore Database (N
 |`/users/{USER-ID}/SensorKitObservations_deviceUsageReport/{UUID}`|Debug Info about Sensor Kit Hardware Environment|FHIR Observation for custom MHC sample|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
 |`/users/{USER-ID}/HealthObservations_{HEALTHKIT.IDENTIFIER}/{UUID}`|FHIR Observation for given health kit type|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
 |`/users/{USER-ID}/HealthObservations_{SENSORKIT.IDENTIFIER}/{Timestamp}`|FHIR Observation for given sensor kit type|See [FHIR observation documentation](https://hl7.org/fhir/R4/observation.html)|
+|`/users/{USER-ID}/stats/{METRIC}/months/{YYYY-MM}`|Monthly health statistics, one entry array per source. The app writes the `com.apple.HealthKit` source; the server writes the `questionnaire` source from the dashboard entry and HeartRisk questionnaires (see [Dashboard Entry Questionnaires](#dashboard-entry-questionnaires)), and the `legacy-observation` source for LDL cholesterol and HbA1c values that app versions up to 4.0.x write themselves (see [LDL Cholesterol and HbA1c](#ldl-cholesterol-and-hba1c))|`version`, `metric`, and one of `hourly`, `daily`, `sessions`, `samples`; see the User Data Statistics section of the iOS app's `docs/MHCDataSpec.md`|
 
 #### User Document Fields
 
@@ -121,32 +122,40 @@ The following table provides an overview of all fields in the `/users/{USER-ID}`
 The iOS app uploads HealthKit and SensorKit data to a separate data collection bucket when its Firebase config names one under `DATA_COLLECTION_BUCKET`, and to the default bucket otherwise. The bucket uses the same `users/{USER-ID}/...` layout. Its rules in [firebasestorage.datacollection.rules](firebasestorage.datacollection.rules) let participants write their own files, but not read or delete them.
 
 1. Link the bucket to Firebase: Firebase console, Storage, import an existing Google Cloud Storage bucket.
-2. Map it as the `datacollection` storage target in [.firebaserc](.firebaserc) with `firebase target:apply storage datacollection <bucket> --project <project-id>`, then deploy its rules with `npm run deploy:datacollection-rules -- --project <project-id>`.
+2. Map it as the `datacollection` storage target in [.firebaserc](.firebaserc) with `firebase target:apply storage datacollection <bucket> --project <project-id>`, and commit the updated `.firebaserc`. The deployment workflow then deploys its rules with every deployment to that project (staging on pushes to `main`, production on releases); otherwise use `npm run deploy:datacollection-rules -- --project <project-id>`.
 3. Set `DATA_COLLECTION_BUCKET` in `functions/.env.<project-id>`, so that account deletion also removes the participant's files from it.
 
 ## Development
 
-This section contains developer information to kickstart local- and cloud development using the ressources from this repository.
+This section contains developer information to kickstart local- and cloud development using the resources from this repository.
+
+<a href="https://loc-history.com/?repos=SchmiedmayerLab/MyHeartCounts-Firebase">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://loc-history.com/svg?repos=SchmiedmayerLab/MyHeartCounts-Firebase&theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://loc-history.com/svg?repos=SchmiedmayerLab/MyHeartCounts-Firebase&theme=light">
+    <img alt="Lines of code over time" src="https://loc-history.com/svg?repos=SchmiedmayerLab/MyHeartCounts-Firebase&theme=light" width="800">
+  </picture>
+</a>
 
 ### Infrastructure Overview
 
-To use Firebase functions for your own project or to emulate them for client applications, this section will help to give an overview of the different packages in use and how to install, build, test and launch them.
+To use Firebase functions for your own project or to emulate them for client applications, this section will help to give an overview of the functions package and how to install, build, test and launch them.
 
-This repository contains one additional package:
+This repository contains one package:
 
 - The package located in [functions](functions) contains the Firebase functions and services that are called from these functions.
 
 ### Project Scripts
 
-To make this structure simpler to use, we provide different scripts as part of the [package.json](package.json) file in the root directory of this repository. The file ensures execution order between the two packages. We only document the scripts located in this file, since they cover the most common use cases, feel free to have a look at the individual package.json files of the respective packages to get a deeper understanding and more package-focused operations.
+To make this structure simpler to use, we provide different scripts as part of the [package.json](package.json) file in the root directory of this repository. These scripts forward to the [functions](functions) package. We only document the scripts located in this file, since they cover the most common use cases, feel free to have a look at [functions/package.json](functions/package.json) for more package-focused operations.
 
 |Command|Purpose|
 |-|-|
-|`npm run install`|Installs dependencies (incl. dev dependencies) for both packages.|
-|`npm run clean`|Cleans existing build artifacts for both packages.|
-|`npm run build`|Builds both packages. If you have added or removed files in one of the packages, make sure to clean before using this command.|
-|`npm run lint`|Lints both packages. Make sure to build before using this command. You may want to append `:fix` to fix existing issues automatically or `:strict` to make sure the command does not succeed with existing warnings or errors.|
-|`npm run prepare`|Combines cleaning, installing and building both packages.|
+|`npm run install`|Installs dependencies (incl. dev dependencies) for the functions package.|
+|`npm run clean`|Cleans existing build artifacts of the functions package.|
+|`npm run build`|Builds the functions package. If you have added or removed files, make sure to clean before using this command.|
+|`npm run lint`|Lints the functions package. Make sure to build before using this command. You may want to append `:fix` to fix existing issues automatically or `:strict` to make sure the command does not succeed with existing warnings or errors.|
+|`npm run prepare`|Combines cleaning, installing and building the functions package.|
 |`npm run test:ci`|Tests the Firebase functions with emulators running and with test coverage collection active.|
 |`npm run serve:seeded`|Starts up the relevant emulators for My Heart Counts and seeds them. Make sure to build the project first before executing this command.|
 |`npm run deploy:datacollection-rules`|Deploys the storage rules of the [data collection bucket](#data-collection-bucket). Append `-- --project <project-id>`.|
@@ -163,7 +172,7 @@ This can be especially useful if you're using an operating system like Windows, 
 
 ### Testing
 
-We aim for 70% test covarage in this project. Please be sure to rebuild the project after making changes by running `npm run prepare` or `npm run build` before executing `npm run test:ci`.
+We aim for 70% test coverage in this project. Please be sure to rebuild the project after making changes by running `npm run prepare` or `npm run build` before executing `npm run test:ci`.
 
 ### Labels / Development Naming Conventions
 
@@ -250,7 +259,7 @@ For this study, we choose to have three environments to test, stage and then run
 
 ### Data Flows
 
-#### Questionaire Processing
+#### Questionnaire Processing
 
 ```mermaid
 flowchart TD
@@ -258,13 +267,17 @@ flowchart TD
     B -->|Converts Firestore data| C[TriggerService.questionnaireResponseWritten]
     C -->|Determines if new/updated| D{After document exists?}
 
-    D -->|No| E[End - Document deleted]
+    D -->|No| E[MultiQuestionnaireResponseService.handleDeletion]
     D -->|Yes| F[MultiQuestionnaireResponseService.handle]
 
     F -->|Iterates through components| G[DietScoringService]
     F -->|Iterates through components| H[NicotineScoringService]
     F -->|Iterates through components| I[HeartRiskNicotineScoringService]
-    F -->|Iterates through components| J[HeartRiskLdlParsingService]
+    F -->|Iterates through components| J[HeartRiskLdlParsingService, HeartRiskHbA1cParsingService]
+    F -->|Iterates through components| DE[DashboardEntryService]
+    E -->|Iterates through components| DE
+    E -->|Iterates through components| J
+    DE -->|Extracts entered values| DS[users/USER-ID/stats/METRIC/months/YYYY-MM]
 
     G -->|Checks questionnaire URL| K{Matches Diet questionnaire?}
     K -->|Yes| L[Calculate Diet Score]
@@ -278,19 +291,19 @@ flowchart TD
     Q -->|Yes| R[Process Heart Risk Nicotine]
     Q -->|No| S[Skip - Return false]
 
-    J -->|Checks questionnaire URL| T{Matches LDL questionnaire?}
-    T -->|Yes| U[Parse LDL values]
+    J -->|Checks questionnaire URL| T{Matches HeartRisk questionnaire?}
+    T -->|Yes| U[Parse LDL and HbA1c values]
     T -->|No| V[Skip - Return false]
 
     L -->|Score calculated| W[Create FHIR Observation]
     O -->|Convert to score 0-4| X[Create FHIR Observation]
     R -->|Process data| Y[Create FHIR Observation]
-    U -->|Parse cholesterol data| Z[Create FHIR Observation]
+    U -->|Reconcile against the current response| Z[Stats entries]
 
     W -->|Store in Firestore| AA[users/USER-ID/HealthObservations_MHCCustomSampleTypeDietMEPAScore]
     X -->|Store in Firestore| AB[users/USER-ID/HealthObservations_MHCCustomSampleTypeNicotineExposure]
     Y -->|Store in Firestore| AC[users/USER-ID/HealthObservations_MHCCustomSampleTypeHeartRiskNicotine]
-    Z -->|Store in Firestore| AD[users/USER-ID/HealthObservations_MHCCustomSampleTypeLDL]
+    Z -->|Store in Firestore| AD[users/USER-ID/stats/ldl-cholesterol,hba1c/months/YYYY-MM]
 
     AA --> AE[Log Success]
     AB --> AE
@@ -329,6 +342,26 @@ flowchart TD
     style AD fill:#ffe1e1
     style AJ fill:#d3d3d3
 ```
+
+#### Dashboard Entry Questionnaires
+
+Participants enter blood pressure, blood glucose readings, HbA1c, weight and height or BMI, and LDL cholesterol on the Heart Health Dashboard through questionnaires the app generates, with the canonical URLs `https://myheartcounts.stanford.edu/fhir/survey/dashboardEntry/{bloodPressure,bloodGlucose,bodyMassIndex,bloodLipids}`. `DashboardEntryService` extracts the entered values from their responses into what the dashboard reads, on iOS and Android alike:
+
+- Every value goes into the monthly stats documents, under the `questionnaire` source, in the stats documents' units (blood pressure in `mmHg`, blood glucose readings in `mg/dL`, HbA1c in `%`, weight in `kg`, height in `cm`, BMI in `count`, LDL cholesterol in `mg/dL`), and in the participant's local calendar month (the offset of the answered measurement date).
+- Every event reconciles against the response document as it is now, so a late or repeated trigger event changes nothing: deleting a response removes what was extracted from it, and rewriting it with other answers replaces it.
+- When a participant deletes an entry, the app sets the response's `status` to `entered-in-error`: the response stays as the record of what was entered, and the service removes what it extracted from it, as for a deleted response.
+- The app also saves the HealthKit-typed values into the Health app, tagged with the response's id (metadata key `MHCQuestionnaireResponseID`); its HealthKit stats skip these samples, so that each value appears once.
+
+The questionnaires' linkIds, answer codes, and unit codes are a contract with the app (`DashboardEntryQuestionnaire` in the iOS app).
+
+#### LDL Cholesterol and HbA1c
+
+LDL cholesterol (metric `ldl-cholesterol`, in `mg/dL`) and HbA1c (metric `hba1c`, in NGSP percentage points: `6.5` for 6.5 %) live in the monthly stats documents, with one `{date, unit, value}` entry per value. Two kinds of values get there:
+
+- Values participants answer in a questionnaire, under the `questionnaire` source: `DashboardEntryService` extracts the dashboard entries, and `HeartRiskLdlParsingService` and `HeartRiskHbA1cParsingService` extract the HeartRisk questionnaire's answers, dated when the response was authored (in UTC). All three reconcile every event against the current response, like the dashboard entries above: handling a response again changes nothing, and deleting it, or marking it `entered-in-error`, removes its values.
+- Values app versions up to 4.0.x write into `HealthObservations_MHCCustomSampleTypeBloodLipidMeasurement` and `HealthObservations_MHCCustomSampleTypeBloodGlucoseA1c` themselves, under the `legacy-observation` source: `onUserLegacyLdlObservationWritten` and `onUserLegacyHbA1cObservationWritten` mirror each such observation (keeping the UTC offset it was written with). Observations the server derived from a questionnaire response (`derivedFrom` a `QuestionnaireResponse`) are left to the response's extraction. Deleting an observation keeps its entry: no app version can delete these values. Remove both functions once no supported app version writes these collections.
+
+The server writes no `HealthObservations_*` documents for these values any more. [migrateLabValuesToStats.ts](functions/src/scripts/migrateLabValuesToStats.ts) moves the existing ones: it extracts every participant's HeartRisk and dashboard entry responses again, and mirrors the observations app versions wrote. It is idempotent and a dry run by default. Rollout order: deploy the functions, run the script with `--apply`, then release the app version that reads these values from the stats documents. Its `--delete-observations` mode deletes the migrated observations afterwards; run it only once no supported app version reads these collections any more.
 
 #### User Signup Blocking Function
 
@@ -416,6 +449,9 @@ flowchart TD
 If every retry against the LLM backend fails (e.g. the gateway is offline), the trial function falls back to predefined nudges and the post-trial function skips the user for the day. In both cases the run sends one summary mail listing the affected users and the final error to the coordinator mailbox that also receives participant feedback (`FEEDBACK_COORDINATOR_EMAIL`, via the `SMTP_*` and `FEEDBACK_SENDER_EMAIL` secrets). When those secrets are not configured, the failure is only logged.
 
 #### Archived Sample Functions
+
+> [!NOTE]
+> This function has been disabled in [functions/src/index.ts](functions/src/index.ts) since 2026-05-06 to reduce costs. Uploads keep piling up in Cloud Storage in the meantime. To turn it back on, deploy it first and then run [backfillArchivedLiveHealthSamples.ts](functions/src/scripts/backfillArchivedLiveHealthSamples.ts) with `--apply`, so the trigger picks up anything uploaded while the backlog drains. Overlap is harmless: both paths skip files that are already gone and write observations by ID.
 
 ```mermaid
 flowchart TD
@@ -573,6 +609,9 @@ flowchart TD
 ```
 
 #### Pending Health Sample Deletion Queue Function
+
+> [!NOTE]
+> This function has been disabled in [functions/src/index.ts](functions/src/index.ts) since 2026-05-07, together with the [archived sample function](#archived-sample-functions). Pending deletions pile up in `users/*/pendingHealthSampleDeletions` in the meantime. Turn it back on only after the archived sample function is live again and its backfill has finished, since a queued deletion whose target document is still missing is retried for 48 hours and then dropped.
 
 ```mermaid
 flowchart TD

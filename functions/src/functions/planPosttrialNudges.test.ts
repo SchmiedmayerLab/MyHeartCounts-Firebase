@@ -8,8 +8,15 @@ import { expect } from "chai";
 import admin from "firebase-admin";
 import { DateTime } from "luxon";
 import { it, describe } from "mocha";
-import { stub } from "sinon";
+import { stub, type SinonStub } from "sinon";
 import { describeWithEmulators } from "../tests/functions/testEnvironment.js";
+import {
+  comorbidityPromptContexts,
+  higherEducationPromptContext,
+  restoreLlmCompletion,
+  schoolEducationPromptContext,
+  stubLlmCompletion,
+} from "../tests/helpers/llm.js";
 import { createNudgeNotifications } from "./planNudges.js";
 import {
   PosttrialNudgeService,
@@ -198,6 +205,69 @@ describeWithEmulators("function: planPosttrialNudges", (env) => {
       expect(summary.generationFailures.map((f) => f.userId)).to.deep.equal([
         userId,
       ]);
+    });
+  });
+
+  describe("LLM prompt personalization", () => {
+    let completion: SinonStub;
+    const service = () =>
+      new PosttrialNudgeService(env.firestore, { llmRetryDelaysMs: [0, 0] });
+
+    beforeEach(() => {
+      completion = stubLlmCompletion({ title: "Title", body: "Body" });
+    });
+
+    afterEach(() => {
+      restoreLlmCompletion(completion);
+    });
+
+    it("describes every comorbidity reported by the app in the prompt", async () => {
+      const nudge = await service().generateLLMNudge(
+        "posttrial-prompt-user",
+        "en",
+        {
+          genderIdentity: "male",
+          comorbidities: Object.fromEntries(
+            Object.keys(comorbidityPromptContexts).map((key) => [key, true]),
+          ),
+          educationUS: "doctoralDegree",
+        },
+        new Date(),
+      );
+
+      expect(nudge?.title).to.equal("Title");
+      const prompt = nudge?.llmPrompt ?? "";
+      for (const context of Object.values(comorbidityPromptContexts)) {
+        expect(prompt).to.include(context);
+      }
+      expect(prompt).to.include(higherEducationPromptContext);
+    });
+
+    it("asks for plain language for participants without higher education", async () => {
+      const nudge = await service().generateLLMNudge(
+        "posttrial-prompt-user",
+        "en",
+        {
+          genderIdentity: "female",
+          comorbidities: {},
+          educationUK: "vocationalTraining",
+        },
+        new Date(),
+      );
+
+      expect(nudge?.llmPrompt).to.include(schoolEducationPromptContext);
+    });
+
+    it("skips participants without comorbidity data", async () => {
+      const nudge = await service().generateLLMNudge(
+        "posttrial-prompt-user",
+        "en",
+        { genderIdentity: "female" },
+        new Date(),
+      );
+
+      expect(nudge).to.equal(null);
+      expect(completion.called).to.equal(false);
     });
   });
 
