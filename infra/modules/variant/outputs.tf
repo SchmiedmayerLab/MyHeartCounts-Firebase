@@ -10,3 +10,7 @@ output "ios_google_service_info_plist" {
 output "data_collection_bucket" {
   value = google_storage_bucket.data_collection.name
 }
+
+output "workload_identity_provider" {
+  value = google_iam_workload_identity_pool_provider.github.name
+}

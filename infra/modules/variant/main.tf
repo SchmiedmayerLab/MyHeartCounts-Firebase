@@ -38,12 +38,18 @@ locals {
     "firebasestorage.googleapis.com",
     "firestore.googleapis.com",
     "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
     "identitytoolkit.googleapis.com",
     "pubsub.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
     "storage.googleapis.com",
+    "sts.googleapis.com",
   ]
+
+  # SchmiedmayerLab and its MyHeartCounts-Firebase and MyHeartCounts-StudyDefinitions repos, by id so renames and look-alikes don't match.
+  github_owner_id       = "286150337"
+  github_repository_ids = ["945130969", "1057363915"]
 
   # Runtime account ids are hardcoded in functions/src/functions/helpers.ts.
   service_account_roles = {
@@ -211,6 +217,34 @@ resource "google_service_account_iam_member" "deployer_act_as" {
   service_account_id = google_service_account.this[each.key].name
   role               = "roles/iam.serviceAccountUser"
   member             = google_service_account.this["firebase-deployer"].member
+}
+
+# CI impersonates firebase-deployer with GitHub's OIDC token instead of a key.
+resource "google_iam_workload_identity_pool" "github" {
+  project                   = google_project.this.project_id
+  workload_identity_pool_id = "github"
+  depends_on                = [google_project_service.apis]
+}
+
+resource "google_iam_workload_identity_pool_provider" "github" {
+  project                            = google_project.this.project_id
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
+  workload_identity_pool_provider_id = "github"
+  attribute_mapping = {
+    "google.subject"          = "assertion.sub"
+    "attribute.repository_id" = "assertion.repository_id"
+  }
+  attribute_condition = "assertion.repository_owner_id == '${local.github_owner_id}' && assertion.repository_id in ${jsonencode(local.github_repository_ids)} && assertion.environment == 'production'"
+  oidc {
+    issuer_uri = "https://token.actions.githubusercontent.com"
+  }
+}
+
+resource "google_service_account_iam_member" "deployer_github" {
+  for_each           = toset(local.github_repository_ids)
+  service_account_id = google_service_account.this["firebase-deployer"].name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${each.key}"
 }
 
 # Functions builds run as the default compute account, which orgs without automatic Editor grants leave unprivileged.

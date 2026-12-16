@@ -25,3 +25,7 @@ output "ios_google_service_info_plist" {
 output "data_collection_bucket" {
   value = module.variant.data_collection_bucket
 }
+
+output "workload_identity_provider" {
+  value = module.variant.workload_identity_provider
+}

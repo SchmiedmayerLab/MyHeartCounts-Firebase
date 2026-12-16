@@ -12,7 +12,7 @@ SPDX-License-Identifier: MIT
 
 OpenTofu config for the Firebase projects of the study variants we administer. `stanford` is not managed here.
 
-[`modules/variant`](modules/variant/main.tf) creates one project: billing, APIs, Firebase, Firestore `(default)`, the default Storage bucket, the data collection bucket linked to Firebase, Identity Platform with email/password sign-in, the iOS app, the service accounts with their roles, and empty Secret Manager secrets. Each folder in `envs/` is one project with its own state.
+[`modules/variant`](modules/variant/main.tf) creates one project: billing, APIs, Firebase, Firestore `(default)`, the default Storage bucket, the data collection bucket linked to Firebase, Identity Platform with email/password sign-in, the iOS app, the service accounts with their roles, the Workload Identity pool CI deploys through, and empty Secret Manager secrets. Each folder in `envs/` is one project with its own state.
 
 Functions, rules and indexes stay with `firebase deploy`. Do not add them here.
 
@@ -50,7 +50,7 @@ To add a variant, copy an `envs/` folder and change the state `prefix`, `project
 2. Upload the APNs auth key: Firebase console, Project settings, Cloud Messaging.
 3. Map the data collection bucket (`tofu output -raw data_collection_bucket`) as described in steps 2 and 3 of [Data Collection Bucket](../README.md#data-collection-bucket). OpenTofu already linked it to Firebase.
 4. Deploy once as a project owner: `firebase deploy --project <project-id>`. The CLI grants the service agent roles that v2 triggers need and registers the blocking functions. The CI deployer cannot grant roles.
-5. Create the CI deployer key and store `base64` of it in the GitHub `production` environment, then delete the local file:
-   `gcloud iam service-accounts keys create key.json --iam-account firebase-deployer@<project-id>.iam.gserviceaccount.com`.
-   If the org policy `iam.disableServiceAccountKeyCreation` blocks this, CI needs Workload Identity Federation, which the shared deploy workflow does not support yet.
+5. In the GitHub `production` environment of MyHeartCounts-Firebase and MyHeartCounts-StudyDefinitions, set the variables `GCP_WORKLOAD_IDENTITY_PROVIDER_PRODUCTION_<VARIANT>` to `tofu output -raw workload_identity_provider` and `GCP_SERVICE_ACCOUNT_PRODUCTION_<VARIANT>` to `firebase-deployer@<project-id>.iam.gserviceaccount.com`.
+   CI impersonates the deployer with GitHub's OIDC token, so there is no key to create.
+   If the org restricts `iam.workloadIdentityPoolProviders`, it must allow `https://token.actions.githubusercontent.com`.
 6. Get the iOS config entry for `GoogleService-Info.plist`: `tofu output -raw ios_google_service_info_plist`. Add `DATA_COLLECTION_BUCKET` with the bucket name to it, or uploads go to the default bucket.
