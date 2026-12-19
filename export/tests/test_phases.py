@@ -373,7 +373,7 @@ def test_promotion_rules_and_contiguity() -> None:
         manifest_sha256="0" * 64,
         unit_count=1,
         eligibility=Eligibility(source="firestore"),
-        grove_version="0.6.0",
+        grove_version="0.9.0",
         registry_commit="e04ab86",
         package_version="0.1.0",
         created_at=jan,

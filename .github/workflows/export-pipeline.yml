@@ -56,10 +56,10 @@ jobs:
           /tmp/smoke/bin/mhc-export --help > /dev/null
       - name: Registry matches the pinned Grove catalogs
         run: |
-          git clone --quiet --depth 1 https://github.com/SchmiedmayerLab/grove-fhir.git /tmp/grove-fhir
-          cd /tmp/grove-fhir && git fetch --quiet --depth 1 origin e04ab868401faa8984105e09b3077336519a0ef9 && git checkout --quiet FETCH_HEAD
-          cd $GITHUB_WORKSPACE/export
-          uv run python scripts/gen_registry.py /tmp/grove-fhir --ref HEAD --out /tmp/registry.json
+          curl -fsSL -o /tmp/contracts.tar.gz https://github.com/SchmiedmayerLab/grove-fhir/releases/download/0.9.0/grove-fhir-machine-contracts-0.9.0.tar.gz
+          echo "39d5328a7549fce0e809ea0b787fb29f2564d6e45fa38be0f827e69f0293ee6d  /tmp/contracts.tar.gz" | sha256sum -c -
+          mkdir /tmp/grove-fhir && tar -xzf /tmp/contracts.tar.gz -C /tmp/grove-fhir
+          uv run python scripts/gen_registry.py /tmp/grove-fhir --release 0.9.0 --commit 805da4180ac1c42e8d5383a0e74d0f1e91a62a83 --out /tmp/registry.json
           python3 - <<'PY'
           import json
           a = json.load(open("mhc_export/schemas/healthkit-types.json"))

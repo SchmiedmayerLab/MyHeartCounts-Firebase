@@ -5,14 +5,14 @@
 
 """Generate mhc_export/schemas/healthkit-types.json from the grove-fhir catalogs.
 
-Usage: uv run python scripts/gen_registry.py /path/to/grove-fhir [--ref origin/main]
+Usage: uv run python scripts/gen_registry.py GROVE_DIR --release 0.9.0 --commit SHA
+GROVE_DIR is an extracted grove-fhir machine-contracts archive or a checkout of that release.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 from pathlib import Path
 
 # Measurements Grove admits through an authoritative FHIR profile instead of a Mobile measurement row
@@ -31,15 +31,15 @@ STANDARD_CLAIMS: dict[str, dict] = {
 }
 
 
-def git_show(repo: Path, ref: str, path: str) -> dict:
-    out = subprocess.check_output(["git", "-C", str(repo), "show", f"{ref}:{path}"])
-    return json.loads(out)
+def read(root: Path, path: str) -> dict:
+    return json.loads((root / path).read_text())
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("grove_repo", type=Path)
-    parser.add_argument("--ref", default="origin/main")
+    parser.add_argument("grove_dir", type=Path)
+    parser.add_argument("--release", required=True, help="grove-fhir release tag the catalogs come from")
+    parser.add_argument("--commit", required=True, help="commit the release tag points to")
     parser.add_argument(
         "--out",
         type=Path,
@@ -47,12 +47,11 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    adapter = git_show(args.grove_repo, args.ref, "catalog/healthkit-adapter.json")
-    catalog = git_show(args.grove_repo, args.ref, "catalog/measurement-catalog.json")
+    adapter = read(args.grove_dir, "catalog/healthkit-adapter.json")
+    catalog = read(args.grove_dir, "catalog/measurement-catalog.json")
+    if adapter["version"] != args.release:
+        raise SystemExit(f"the catalogs are grove {adapter['version']}, not {args.release}")
     measurements = {m["id"]: m for m in catalog["measurements"]}
-    commit = (
-        subprocess.check_output(["git", "-C", str(args.grove_repo), "rev-parse", "--short", args.ref]).decode().strip()
-    )
 
     types: dict[str, dict] = {}
     for row in adapter["rows"]:
@@ -83,13 +82,13 @@ def main() -> None:
         types[row["sourceTypeIdentifier"]] = entry
 
     out = {
-        "generated_from": {"repo": "SchmiedmayerLab/grove-fhir", "ref": args.ref, "commit": commit},
+        "generated_from": {"repo": "SchmiedmayerLab/grove-fhir", "ref": args.release, "commit": args.commit},
         "grove_version": adapter["version"],
         "fhir_version": adapter["fhirVersion"],
         "types": dict(sorted(types.items())),
     }
     args.out.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
-    print(f"wrote {args.out} with {len(types)} types from grove {adapter['version']} @ {commit}")
+    print(f"wrote {args.out} with {len(types)} types from grove {adapter['version']} @ {args.commit}")
 
 
 if __name__ == "__main__":

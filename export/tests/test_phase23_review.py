@@ -48,7 +48,7 @@ def test_compaction_refuses_inputs_with_another_column_set(tmp_path: Path) -> No
             committed=[],
             ledger=[],
             run_id="r1",
-            grove_version="0.6.0",
+            grove_version="0.9.0",
         )
 
 
@@ -71,7 +71,7 @@ def _envelope(**kw) -> RunEnvelope:
         manifest_sha256="0" * 64,
         unit_count=3,
         eligibility=Eligibility(source="firestore"),
-        grove_version="0.6.0",
+        grove_version="0.9.0",
         registry_commit="e04ab86",
         package_version="0.1.0",
         created_at=datetime(2026, 9, 1, tzinfo=UTC),
