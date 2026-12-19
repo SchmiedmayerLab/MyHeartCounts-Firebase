@@ -248,7 +248,15 @@ def _writer(view: ObservationView, ctx: ProjectContext, warnings: list[str]) -> 
         return None, None
     try:
         writer_id = opaque_identity(
-            ctx.identity.key, "writer-record", [APPLE_BUNDLE_ID_SYSTEM, bundle, view.sync_identifier or ""]
+            ctx.identity.key,
+            "writer-record",
+            [
+                ctx.identity.scope.system,
+                ctx.identity.scope.value,
+                APPLE_BUNDLE_ID_SYSTEM,
+                bundle,
+                view.sync_identifier or "",
+            ],
         )
     except IdentityError:
         warnings.append("writer_half_pair")

@@ -206,7 +206,13 @@ def hk_event(
     output = source_output(uid, sample_type, native, measurement, key)
     identifiers = [record, output, {"system": DEFAULT_NATIVE_RECORD_SYSTEM, "value": native}]
     if writer:
-        identifiers.append(_opaque("writer-record", [APPLE_BUNDLE_ID, author_bundle or "app", writer[0]], key))
+        identifiers.append(
+            _opaque(
+                "writer-record",
+                [DEFAULT_PARTICIPANT_SYSTEM, uid, APPLE_BUNDLE_ID, author_bundle or "app", writer[0]],
+                key,
+            )
+        )
         extensions.append({"url": WRITER_VERSION, "valueString": writer[1]})
     observation: dict[str, Any] = {
         "resourceType": "Observation",

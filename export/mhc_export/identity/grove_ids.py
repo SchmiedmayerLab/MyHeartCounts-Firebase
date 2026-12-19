@@ -21,14 +21,17 @@ PROTOCOL_VERSION = 0
 KIND_ARITY: dict[str, int] = {
     "source-record": 5,
     "source-output": 7,
-    "writer-record": 3,
+    "writer-record": 5,
     "provider-record": 5,
     "provider-output": 7,
     "source-artifact": 7,
     "provider-artifact": 7,
     "source-context": 5,
-    "recording-device": 4,
+    "recording-device": 5,
     "device-snapshot": 4,
+    "context-snapshot": 4,
+    "record-version": 3,
+    "record-retraction": 2,
 }
 
 GROVE_TEST_KEY = bytes(range(32))
