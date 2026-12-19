@@ -48,8 +48,10 @@ def decode(blob: bytes) -> list[dict[str, Any]]:
         parsed = orjson.loads(data)
     except orjson.JSONDecodeError as exc:
         raise CodecError(f"invalid JSON: {exc}") from exc
+    if isinstance(parsed, dict):
+        return [parsed]  # Grove builds write one Bundle per object; 4.0.x wrote arrays
     if not isinstance(parsed, list):
-        raise CodecError("expected a JSON array")
+        raise CodecError("expected a JSON object or array")
     if not all(isinstance(item, dict) for item in parsed):
         raise CodecError("expected a JSON array of objects")
     return parsed

@@ -32,9 +32,13 @@ def test_decode_zstd_without_content_size_and_multiple_frames() -> None:
     assert decode(frames) == PAYLOAD
 
 
-def test_decode_rejects_non_array_and_garbage() -> None:
+def test_decode_reads_one_object_as_a_one_element_list() -> None:
+    assert decode(zstandard.compress(b'{"resourceType": "Bundle"}')) == [{"resourceType": "Bundle"}]
+
+
+def test_decode_rejects_scalars_and_garbage() -> None:
     with pytest.raises(CodecError):
-        decode(b'{"a": 1}')
+        decode(b"7")
     with pytest.raises(CodecError):
         decode(b"[1, 2]")
     with pytest.raises(CodecError):
