@@ -3,15 +3,16 @@
 # SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
 # SPDX-License-Identifier: MIT
 
-"""Source-neutral structural validation of one Grove 0.6.0 exchange event Bundle (envelope rules E1 to E9).
+"""Source-neutral structural validation of one Grove 0.9.0 exchange Bundle of one or more records.
 
-parse_event proves the graph, identity, reference and lifecycle rules and returns a fullUrl-indexed graph; adapter
-claims (HealthKit profile, source type, subject) are checked on top of it by the adapter projection.
+parse_event proves the graph, identity, reference and lifecycle rules a receiver can check without the producer's key
+and returns a fullUrl-indexed graph with its records; adapter claims (HealthKit profile, source type, subject) are
+checked on top of it by the adapter projection. Content-snapshot and record-version digests need the producer key
+and are not recomputed (catalog/exchange-protocol.json#recordVersion.receiverRule).
 """
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import re
 import uuid
@@ -24,7 +25,9 @@ MOBILE_SD = GROVE + "mobile/StructureDefinition/"
 ACTIVE_BUNDLE = MOBILE_SD + "grove-mobile-exchange-bundle"
 RETRACTION_BUNDLE = MOBILE_SD + "grove-mobile-retraction-bundle"
 RETRACTION_PROVENANCE = MOBILE_SD + "grove-mobile-retraction-provenance"
-ENTRY_KEY_EXT = MOBILE_SD + "grove-exchange-entry-node-key"
+ENTRY_KEY_EXT = MOBILE_SD + "grove-exchange-entry-key"
+RECORD_VERSION_EXT = MOBILE_SD + "grove-record-version"
+CONTEXT_SNAPSHOT_EXT = MOBILE_SD + "grove-context-snapshot"
 TARGET_ROLE_EXT = MOBILE_SD + "grove-retraction-target-role"
 TARGET_NATIVE_EXT = MOBILE_SD + "grove-retraction-target-native-identifier"
 ROLE_SYSTEM = GROVE + "mobile/CodeSystem/grove-identifier-role"
@@ -35,7 +38,6 @@ PARTICIPANT_TYPE = "http://terminology.hl7.org/CodeSystem/provenance-participant
 RESERVED_SYSTEMS = frozenset({ROLE_SYSTEM, LIFECYCLE_SYSTEM, TARGET_ROLE_SYSTEM})
 
 FULL_URL_NAMESPACE = uuid.UUID("43df4575-bff7-5a57-9a80-2472cd2b0623")
-ENTRY_NODE_DOMAIN = "org.grovealliance.fhir.entry-node.v0"
 
 OUTPUT_TYPES = frozenset(
     {
@@ -62,6 +64,7 @@ OPAQUE_ROLES = frozenset(
         "source-context",
         "recording-device",
         "device-snapshot",
+        "context-snapshot",
     }
 )
 KEY_PRIORITY = (
@@ -70,14 +73,16 @@ KEY_PRIORITY = (
     "source-record",
     "writer-record",
     "device-snapshot",
+    "context-snapshot",
     "recording-device",
 )
-NODE_ROLES = {
-    "Patient": "patient",
-    "QuestionnaireResponse": "questionnaire-response",
-    "ResearchStudy": "research-study",
-    "ResearchSubject": "research-subject",
-    "PlanDefinition": "plan-definition",
+SNAPSHOT_ROLES = {
+    "Device": "device-snapshot",
+    "Patient": "context-snapshot",
+    "ResearchStudy": "context-snapshot",
+    "ResearchSubject": "context-snapshot",
+    "PlanDefinition": "context-snapshot",
+    "QuestionnaireResponse": "context-snapshot",
 }
 
 CONVERSION_PROVENANCE_PROFILES = frozenset(
@@ -137,12 +142,10 @@ TARGET_ROLES = {
     "child-output": ("source-output", frozenset({"Observation"})),
     "source-artifact": ("source-output", frozenset({"DocumentReference"})),
     "specimen": ("source-output", frozenset({"Specimen"})),
-    "device-snapshot": ("device-snapshot", frozenset({"Device"})),
+    "source-record": ("source-record", frozenset()),
 }
 
 V0_IDENTITY = re.compile(r"v0:(?P<key_id>[A-Za-z0-9._-]+):(?P<epoch>[1-9][0-9]*):[A-Za-z0-9_-]{43}")
-EVENT_VALUE = re.compile(r"e0:[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}:[1-9][0-9]*")
-ENTRY_NODE = re.compile(r"n0:(?P<role>[a-z][a-z0-9-]*):(?P<ordinal>0|[1-9][0-9]*):[A-Za-z0-9_-]{43}")
 ABSOLUTE_URI = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=-]|%[0-9A-Fa-f]{2})+")
 
 REASONS = frozenset(
@@ -150,7 +153,7 @@ REASONS = frozenset(
         "grove_not_bundle",
         "grove_bundle_profile",
         "grove_bundle_shape",
-        "grove_event_identity",
+        "grove_bundle_identifier",
         "grove_empty_bundle",
         "grove_entry_shape",
         "grove_entry_resource_type",
@@ -162,12 +165,16 @@ REASONS = frozenset(
         "duplicate_grove_identity",
         "missing_grove_identity",
         "grove_entry_key",
+        "grove_record_version",
+        "grove_context_snapshot",
+        "grove_patient_pseudonym",
         "grove_full_url",
         "grove_profile",
         "grove_unresolved_reference",
         "grove_reference_type",
         "grove_reference_target_type",
         "grove_reference_shape",
+        "grove_cross_record_reference",
         "grove_disconnected",
         "grove_lifecycle",
         "grove_source_entity",
@@ -176,6 +183,8 @@ REASONS = frozenset(
         "grove_provenance_occurred",
         "grove_no_output",
         "grove_source_record_mismatch",
+        "grove_duplicate_source_record",
+        "grove_mixed_subjects",
         "grove_provenance_targets",
         "grove_retraction_literal_target",
         "grove_retraction_no_target",
@@ -183,6 +192,7 @@ REASONS = frozenset(
         "grove_retraction_role_type",
         "grove_retraction_native_identifier",
         "grove_retraction_duplicate_target",
+        "grove_retraction_source_record_target",
     }
 )
 
@@ -197,14 +207,13 @@ class GroveError(ValueError):
 @dataclass(frozen=True)
 class EventConfig:
     deployment_root: str
-    accepted_namespaces: tuple[tuple[str, int], ...]
     participant_system: str
 
 
 @dataclass(frozen=True)
 class RetractionTarget:
     role: str
-    resource_type: str
+    resource_type: str | None
     identifier_role: str
     system: str
     value: str
@@ -213,16 +222,23 @@ class RetractionTarget:
 
 
 @dataclass
-class EventGraph:
-    kind: Literal["active", "retraction"]
-    event_system: str
-    event_value: str
-    timestamp: str
-    entries: dict[str, dict]
+class Record:
+    """One lifecycle Provenance with its outputs (active) or its targets (retraction)."""
+
+    full_url: str
+    key: tuple[str, str]
     provenance: dict
+    source_record: tuple[str, str]
     outputs: list[dict]
     targets: list[RetractionTarget]
-    source_record: tuple[str, str]
+
+
+@dataclass
+class EventGraph:
+    kind: Literal["active", "retraction"]
+    timestamp: str
+    entries: dict[str, dict]
+    records: list[Record]
 
     def resolve(self, ref: dict | None, allowed_types: set[str]) -> dict | None:
         """The entry a literal reference names, or None for an identifier-only logical reference."""
@@ -258,11 +274,6 @@ def entry_full_url(system: str, value: str) -> str:
     return f"urn:uuid:{uuid.UUID(bytes=digest, version=5)}"
 
 
-def entry_node_value(event_system: str, event_value: str, role: str, ordinal: int) -> str:
-    digest = hashlib.sha256(frame([ENTRY_NODE_DOMAIN, event_system, event_value, role, str(ordinal)])).digest()
-    return f"n0:{role}:{ordinal}:{base64.urlsafe_b64encode(digest).decode('ascii').rstrip('=')}"
-
-
 def parse_event(bundle: dict, cfg: EventConfig) -> EventGraph:
     if not isinstance(bundle, dict) or bundle.get("resourceType") != "Bundle":
         raise GroveError("grove_not_bundle", "an element of a Grove object is not a FHIR Bundle")
@@ -272,7 +283,8 @@ def parse_event(bundle: dict, cfg: EventConfig) -> EventGraph:
     kind: Literal["active", "retraction"] = "active" if ACTIVE_BUNDLE in profiles else "retraction"
     if bundle.get("type") != "collection" or not _text(bundle.get("timestamp")):
         raise GroveError("grove_bundle_shape", "an exchange Bundle is a collection with a timestamp")
-    event_system, event_value = _event_identity(bundle.get("identifier"), cfg)
+    if "identifier" in bundle and (not isinstance(bundle["identifier"], dict) or "type" in bundle["identifier"]):
+        raise GroveError("grove_bundle_identifier", "Bundle.identifier is an untyped transport id")
     _check_system_roles(bundle)
     entries = bundle.get("entry")
     if not isinstance(entries, list) or not entries:
@@ -280,7 +292,7 @@ def parse_event(bundle: dict, cfg: EventConfig) -> EventGraph:
 
     resources: dict[str, dict] = {}
     typed: dict[str, dict[str, tuple[str, str]]] = {}
-    ordinals: dict[str, int] = {}
+    keys: dict[str, tuple[str, str]] = {}
     for index, entry in enumerate(entries):
         where = f"entry[{index}]"
         resource = entry.get("resource") if isinstance(entry, dict) else None
@@ -304,7 +316,9 @@ def parse_event(bundle: dict, cfg: EventConfig) -> EventGraph:
             raise GroveError(
                 "missing_grove_identity", f"{where} output lacks a source-record or source-output identity"
             )
-        key = _entry_key(entry, resource, identities, kind, (event_system, event_value), ordinals, cfg, where)
+        if resource_type == "Patient" and len(_pseudonyms(resource)) != 1:
+            raise GroveError("grove_patient_pseudonym", f"{where} Patient must carry exactly the pseudonym")
+        key = _entry_key(entry, resource, identities, kind, cfg, where)
         full_url = entry_full_url(*key)
         if entry.get("fullUrl") != full_url:
             raise GroveError("grove_full_url", f"{where} fullUrl is not {full_url}")
@@ -313,74 +327,117 @@ def parse_event(bundle: dict, cfg: EventConfig) -> EventGraph:
         _check_profile(resource, kind, where)
         resources[full_url] = resource
         typed[full_url] = identities
+        keys[full_url] = key
 
     if kind == "retraction":
         for resource in resources.values():
             if any(isinstance(t, dict) and "reference" in t for t in _list(resource.get("target"))):
                 raise GroveError("grove_retraction_literal_target", "a retraction target has a literal reference")
     _check_references(resources)
-    if kind == "active":
-        _check_connected(resources)
+    _check_connected(resources)
 
-    provenances = [(url, r) for url, r in resources.items() if r["resourceType"] == "Provenance"]
-    if len(provenances) != 1:
-        raise GroveError("grove_lifecycle", f"an event has exactly one lifecycle Provenance, not {len(provenances)}")
-    provenance = provenances[0][1]
+    records = [
+        _record(url, keys[url], r, kind, resources, cfg)
+        for url, r in resources.items()
+        if r["resourceType"] == "Provenance"
+    ]
+    if not records:
+        raise GroveError("grove_lifecycle", "a Bundle needs at least one lifecycle Provenance")
+    if len({r.source_record for r in records}) != len(records):
+        raise GroveError("grove_duplicate_source_record", "two records of one Bundle name the same source record")
+    owner = _bind_outputs(records, resources, typed) if kind == "active" else {}
+    if kind == "active":
+        _check_single_subject(records, resources)
+    _check_cross_record(records, resources, owner)
+    return EventGraph(kind=kind, timestamp=bundle["timestamp"], entries=resources, records=records)
+
+
+def _record(
+    url: str, key: tuple[str, str], provenance: dict, kind: str, resources: dict[str, dict], cfg: EventConfig
+) -> Record:
     codings = _codings(provenance.get("activity"))
     iso = [c.get("code") for c in codings if c.get("system") == ISO_LIFECYCLE]
     grove = [c.get("code") for c in codings if c.get("system") == LIFECYCLE_SYSTEM]
     if (iso, grove) != ((["transform"], []) if kind == "active" else ([], ["source-record-retracted"])):
-        raise GroveError("grove_lifecycle", f"activity {iso + grove} does not make a {kind} event")
+        raise GroveError("grove_lifecycle", f"activity {iso + grove} does not make an {kind} record")
     source_record = _source_entity(provenance, cfg)
     _check_assembler(provenance, resources)
     if not _text(provenance.get("recorded")):
         raise GroveError("grove_provenance_recorded", "the Provenance has no recorded instant")
     if not (_text(provenance.get("occurredDateTime")) or isinstance(provenance.get("occurredPeriod"), dict)):
         raise GroveError("grove_provenance_occurred", "the Provenance has no occurred[x]")
-
-    graph = EventGraph(
-        kind=kind,
-        event_system=event_system,
-        event_value=event_value,
-        timestamp=bundle["timestamp"],
-        entries=resources,
-        provenance=provenance,
-        outputs=[],
-        targets=[],
-        source_record=source_record,
-    )
+    versions = [
+        e.get("valueIdentifier") for e in _list(provenance.get("extension")) if _ext_url(e) == RECORD_VERSION_EXT
+    ]
+    if kind == "active":
+        stated = versions[0] if len(versions) == 1 and isinstance(versions[0], dict) else {}
+        if (stated.get("system"), stated.get("value")) != key:
+            raise GroveError("grove_record_version", "the conversion Provenance must repeat its record-version key")
+    elif versions:
+        raise GroveError("grove_record_version", "a retraction Provenance carries no record version")
+    record = Record(url, key, provenance, source_record, outputs=[], targets=[])
     if kind == "retraction":
-        graph.targets = _retraction_targets(provenance, cfg)
-        return graph
-    outputs = [url for url, r in resources.items() if r["resourceType"] in OUTPUT_TYPES]
-    if not outputs:
-        raise GroveError("grove_no_output", "an active event has no output")
-    if any(typed[url]["source-record"] != source_record for url in outputs):
-        raise GroveError("grove_source_record_mismatch", "an output's source record differs from the Provenance entity")
-    targets = _list(provenance.get("target"))
-    literals = [t.get("reference") for t in targets if isinstance(t, dict) and "identifier" not in t]
-    if (
-        len(literals) != len(targets)
-        or not all(isinstance(r, str) for r in literals)
-        or len(set(literals)) != len(literals)
-        or set(literals) != set(outputs)
-    ):
-        raise GroveError("grove_provenance_targets", "the Provenance must target every output exactly once")
-    graph.outputs = [resources[url] for url in outputs]
-    return graph
+        record.targets = _retraction_targets(provenance, source_record, cfg)
+    return record
 
 
-def _event_identity(identifier: Any, cfg: EventConfig) -> tuple[str, str]:
-    if not isinstance(identifier, dict):
-        raise GroveError("grove_event_identity", "the Bundle has no event identifier")
-    system, value = identifier.get("system"), identifier.get("value")
-    if len(_codings(identifier.get("type"))) != 1 or _roles(identifier) != ["event"]:
-        raise GroveError("grove_event_identity", "the event identifier must carry exactly the event role coding")
-    if not isinstance(value, str) or not EVENT_VALUE.fullmatch(value) or not _text(system):
-        raise GroveError("grove_event_identity", f"{value!r} is not a canonical e0 event identity")
-    if system != _naming_system(cfg, "grove-event-v0"):
-        raise GroveError("foreign_identity", f"event system {system} is not this deployment's")
-    return system, value
+def _bind_outputs(
+    records: list[Record], resources: dict[str, dict], typed: dict[str, dict[str, tuple[str, str]]]
+) -> dict[str, int]:
+    """Assigns each output to the one record whose Provenance targets it; returns output fullUrl -> record index."""
+    outputs = {url for url, r in resources.items() if r["resourceType"] in OUTPUT_TYPES}
+    owner: dict[str, int] = {}
+    for n, record in enumerate(records):
+        targets = _list(record.provenance.get("target"))
+        literals = [t.get("reference") for t in targets if isinstance(t, dict) and "identifier" not in t]
+        if len(literals) != len(targets) or not all(isinstance(r, str) for r in literals):
+            raise GroveError("grove_provenance_targets", "a conversion Provenance targets its outputs literally")
+        if not literals:
+            raise GroveError("grove_no_output", "a record has no output")
+        if not set(literals) <= outputs:
+            raise GroveError("grove_provenance_targets", "a conversion Provenance targets an entry that is no output")
+        if len(set(literals)) != len(literals) or owner.keys() & set(literals):
+            raise GroveError("grove_provenance_targets", "an output is targeted more than once")
+        owner.update(dict.fromkeys(literals, n))
+        if any(typed[url]["source-record"] != record.source_record for url in literals):
+            raise GroveError("grove_source_record_mismatch", "an output's source record differs from its Provenance")
+        record.outputs = [resources[url] for url in literals]
+    if outputs - owner.keys():
+        raise GroveError("grove_provenance_targets", "an output is targeted by no Provenance")
+    return owner
+
+
+def _check_single_subject(records: list[Record], resources: dict[str, dict]) -> None:
+    subjects: set[tuple[Any, Any]] = set()
+    for record in records:
+        for output in record.outputs:
+            ref = output.get("patient" if output["resourceType"] == "VisionPrescription" else "subject")
+            if not isinstance(ref, dict):
+                continue
+            if "reference" in ref:
+                identifier = _pseudonyms(resources[ref["reference"]])[0]
+            else:
+                identifier = ref.get("identifier") if isinstance(ref.get("identifier"), dict) else {}
+            subjects.add((str(identifier.get("system")), str(identifier.get("value"))))
+    if len(subjects) > 1:
+        raise GroveError("grove_mixed_subjects", "the records of one Bundle state different subjects")
+
+
+def _pseudonyms(patient: dict) -> list[dict]:
+    """The Patient identifiers without a Grove role; an exchange Patient carries exactly one, its pseudonym."""
+    return [i for i in _list(patient.get("identifier")) if isinstance(i, dict) and not _roles(i)]
+
+
+def _check_cross_record(records: list[Record], resources: dict[str, dict], outputs: dict[str, int]) -> None:
+    """A literal reference stays inside its record or points at a shared node, never at a Provenance."""
+    owner = {**outputs, **{record.full_url: n for n, record in enumerate(records)}}
+    for url, resource in resources.items():
+        for ref in _literal_refs(resource):
+            target = ref["reference"]
+            if resources[target]["resourceType"] == "Provenance" or (
+                target in owner and owner.get(url) != owner[target]
+            ):
+                raise GroveError("grove_cross_record_reference", f"{target} belongs to another record")
 
 
 def _check_system_roles(bundle: dict) -> None:
@@ -415,52 +472,53 @@ def _opaque(identifier: dict, role: str, cfg: EventConfig, where: str) -> tuple[
     match = V0_IDENTITY.fullmatch(value) if isinstance(value, str) else None
     if match is None or not isinstance(system, str):
         raise GroveError("bad_grove_identity", f"{where} {role} identifier is not a v0 opaque identity")
-    key_id, epoch = match["key_id"], match["epoch"]
-    expected = _naming_system(cfg, f"grove-{role}-v0/{key_id}/{epoch}")
-    # int() on an unbounded digit run raises past CPython's int-string limit.
-    if (key_id, epoch) not in {(k, str(e)) for k, e in cfg.accepted_namespaces} or system != expected:
-        raise GroveError("foreign_identity", f"{where} {role} identifier {system} is not under an accepted namespace")
+    # The app mints under a key id of its own per participant, so the key id is checked for shape, not membership.
+    if system != _naming_system(cfg, f"grove-{role}-v0/{match['key_id']}/{match['epoch']}"):
+        raise GroveError("foreign_identity", f"{where} {role} identifier {system} is not this deployment's")
     return system, match.string
 
 
 def _entry_key(
-    entry: dict,
-    resource: dict,
-    identities: dict[str, tuple[str, str]],
-    kind: str,
-    event: tuple[str, str],
-    ordinals: dict[str, int],
-    cfg: EventConfig,
-    where: str,
+    entry: dict, resource: dict, identities: dict[str, tuple[str, str]], kind: str, cfg: EventConfig, where: str
 ) -> tuple[str, str]:
     keys = [e.get("valueIdentifier") for e in _list(entry.get("extension")) if _ext_url(e) == ENTRY_KEY_EXT]
     if len(keys) != 1 or not isinstance(keys[0], dict):
-        raise GroveError("grove_entry_key", f"{where} must carry exactly one entry node key")
-    if resource["resourceType"] == "Provenance" and "identifier" in resource:
-        raise GroveError("grove_entry_key", f"{where} Provenance has no identifier and is keyed by its entry node")
+        raise GroveError("grove_entry_key", f"{where} must carry exactly one entry key")
     system, value, roles = keys[0].get("system"), keys[0].get("value"), _roles(keys[0])
     if not (isinstance(system, str) and ABSOLUTE_URI.fullmatch(system) and _text(value) and len(roles) == 1):
         raise GroveError("grove_entry_key", f"{where} entry key is not a complete role-typed identifier")
-    selected = next(((role, identities[role]) for role in KEY_PRIORITY if role in identities), None)
-    if selected is not None:
-        if (roles[0], (system, value)) != selected:
-            raise GroveError("grove_entry_key", f"{where} key is not the resource's {selected[0]} identifier")
-        return system, value
-    match = ENTRY_NODE.fullmatch(value)
-    if roles[0] != "entry-node" or match is None or system != _naming_system(cfg, "grove-entry-node-v0"):
-        raise GroveError("grove_entry_key", f"{where} needs a canonical entry-node key")
     resource_type = resource["resourceType"]
-    expected_role = (
-        ("conversion-provenance" if kind == "active" else "retraction-provenance")
-        if resource_type == "Provenance"
-        else NODE_ROLES.get(resource_type)
-    )
-    if expected_role is None or match["role"] != expected_role:
-        raise GroveError("grove_entry_key", f"{where} node role {match['role']} does not fit a {resource_type}")
-    ordinal = ordinals.get(expected_role, 0)
-    ordinals[expected_role] = ordinal + 1
-    if value != entry_node_value(*event, expected_role, ordinal):
-        raise GroveError("grove_entry_key", f"{where} key is not n0:{expected_role}:{ordinal} of this event")
+    extensions = [_ext_url(e) for e in _list(resource.get("extension"))]
+    if resource_type != "Provenance" and RECORD_VERSION_EXT in extensions:
+        raise GroveError("grove_record_version", f"{where} {resource_type} carries a record version")
+    if resource_type != "QuestionnaireResponse" and CONTEXT_SNAPSHOT_EXT in extensions:
+        raise GroveError("grove_context_snapshot", f"{where} {resource_type} carries a context snapshot extension")
+    if resource_type == "Provenance":
+        if "identifier" in resource:
+            raise GroveError("grove_entry_key", f"{where} Provenance has no identifier and is keyed on its entry")
+        role = "record-version" if kind == "active" else "record-retraction"
+        if roles[0] != role:
+            raise GroveError("grove_entry_key", f"{where} Provenance is keyed by its {role}")
+        return _opaque(keys[0], role, cfg, where)
+    if resource_type == "QuestionnaireResponse":
+        snapshots = [
+            e.get("valueIdentifier") for e in _list(resource.get("extension")) if _ext_url(e) == CONTEXT_SNAPSHOT_EXT
+        ]
+        if len(snapshots) != 1 or not isinstance(snapshots[0], dict) or _roles(snapshots[0]) != ["context-snapshot"]:
+            raise GroveError("grove_context_snapshot", f"{where} needs exactly one context snapshot extension")
+        selected = ("context-snapshot", _opaque(snapshots[0], "context-snapshot", cfg, where))
+    elif resource_type in SNAPSHOT_ROLES:
+        role = SNAPSHOT_ROLES[resource_type]
+        if role not in identities:
+            raise GroveError("grove_entry_key", f"{where} {resource_type} needs its {role} identifier")
+        selected = (role, identities[role])
+    else:
+        found = next(((role, identities[role]) for role in KEY_PRIORITY if role in identities), None)
+        if found is None:
+            raise GroveError("grove_entry_key", f"{where} has no identifier to key it")
+        selected = found
+    if (roles[0], (system, value)) != selected:
+        raise GroveError("grove_entry_key", f"{where} key is not the resource's {selected[0]} identifier")
     return system, value
 
 
@@ -564,19 +622,30 @@ def _resolve_literal(ref: dict, resources: dict[str, dict]) -> dict:
 
 
 def _check_connected(resources: dict[str, dict]) -> None:
-    adjacent: dict[str, set[str]] = {url: set() for url in resources}
-    for url, resource in resources.items():
-        for ref in _literal_refs(resource):
-            adjacent[url].add(ref["reference"])
-            adjacent[ref["reference"]].add(url)
-    reached = {url for url, r in resources.items() if r["resourceType"] not in SUPPORTING_TYPES}
+    """Every supporting entry lies in a record unit: the forward literal closure of a Provenance and its targets."""
+    reached = {url for url, r in resources.items() if r["resourceType"] == "Provenance"}
     pending = list(reached)
-    while pending:
-        for neighbour in adjacent[pending.pop()] - reached:
-            reached.add(neighbour)
-            pending.append(neighbour)
+    while True:
+        while pending:
+            for ref in _literal_refs(resources[pending.pop()]):
+                if ref["reference"] not in reached:
+                    reached.add(ref["reference"])
+                    pending.append(ref["reference"])
+        # A ResearchSubject joins every record whose closure holds the ResearchStudy it references.
+        joining = [
+            url
+            for url, r in resources.items()
+            if url not in reached
+            and r["resourceType"] == "ResearchSubject"
+            and isinstance(r.get("study"), dict)
+            and r["study"].get("reference") in reached
+        ]
+        if not joining:
+            break
+        reached.update(joining)
+        pending.extend(joining)
     if loose := sorted(set(resources) - reached):
-        raise GroveError("grove_disconnected", f"supporting entries {loose} reach no output or Provenance")
+        raise GroveError("grove_disconnected", f"supporting entries {loose} lie in no record unit")
 
 
 def _source_entity(provenance: dict, cfg: EventConfig) -> tuple[str, str]:
@@ -619,7 +688,7 @@ def _check_assembler(provenance: dict, resources: dict[str, dict]) -> None:
         raise GroveError("grove_provenance_agent", "the assembler must be a Device")
 
 
-def _retraction_targets(provenance: dict, cfg: EventConfig) -> list[RetractionTarget]:
+def _retraction_targets(provenance: dict, source_record: tuple[str, str], cfg: EventConfig) -> list[RetractionTarget]:
     targets = provenance.get("target")
     if not isinstance(targets, list) or not targets:
         raise GroveError("grove_retraction_no_target", "a retraction names no target")
@@ -629,22 +698,30 @@ def _retraction_targets(provenance: dict, cfg: EventConfig) -> list[RetractionTa
         where = f"Provenance.target[{index}]"
         if not isinstance(target, dict):
             raise GroveError("grove_retraction_role_type", f"{where} is not a Reference")
-        resource_type, identifier = target.get("type"), target.get("identifier")
-        if not isinstance(resource_type, str):
-            raise GroveError("grove_retraction_role_type", f"{where} states no resource type")
+        role_exts = [e for e in _list(target.get("extension")) if _ext_url(e) == TARGET_ROLE_EXT]
+        role = role_exts[0].get("valueCode") if len(role_exts) == 1 else None
+        if not isinstance(role, str) or role not in TARGET_ROLES:
+            raise GroveError("grove_retraction_target_role", f"{where} needs exactly one admitted target role")
+        identifier = target.get("identifier")
         if not isinstance(identifier, dict):
             raise GroveError("bad_grove_identity", f"{where} has no identifier")
         roles = _roles(identifier)
         if len(roles) != 1 or roles[0] not in OPAQUE_ROLES:
             raise GroveError("grove_identifier_role", f"{where} identifier roles {roles} are not one opaque role")
-        role_exts = [e for e in _list(target.get("extension")) if _ext_url(e) == TARGET_ROLE_EXT]
-        role = role_exts[0].get("valueCode") if len(role_exts) == 1 else None
-        if not isinstance(role, str) or role not in TARGET_ROLES:
-            raise GroveError("grove_retraction_target_role", f"{where} needs exactly one admitted target role")
         identifier_role, resource_types = TARGET_ROLES[role]
-        if roles[0] != identifier_role or resource_type not in resource_types:
+        resource_type = target.get("type")
+        if role == "source-record":
+            if "type" in target or roles[0] != identifier_role or len(targets) != 1:
+                raise GroveError(
+                    "grove_retraction_source_record_target", f"{where} must be the only, untyped source-record target"
+                )
+        elif not isinstance(resource_type, str):
+            raise GroveError("grove_retraction_role_type", f"{where} states no resource type")
+        elif roles[0] != identifier_role or resource_type not in resource_types:
             raise GroveError("grove_retraction_role_type", f"{where} {role} cannot be a {resource_type}/{roles[0]}")
         system, value = _opaque(identifier, identifier_role, cfg, where)
+        if role == "source-record" and (system, value) != source_record:
+            raise GroveError("grove_retraction_source_record_target", f"{where} names another source record")
         native_system, native_value = _native_identifier(target, where)
         if (system, value) in seen:
             raise GroveError("grove_retraction_duplicate_target", f"{where} repeats {value}")

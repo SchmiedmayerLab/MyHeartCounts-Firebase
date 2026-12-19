@@ -1,0 +1,444 @@
+{
+  "schemaVersion": 0,
+  "contractLock": {
+    "baseSourceRevision": "be0e370cbc9e789f5ad30df18d3332713387a9c3",
+    "baseExchangeProtocolSHA256": "fec45c4aaa7c9b63b2db25cfb0b82088a61f061ef404cbb17073025649072768",
+    "releaseVersion": "0.9.0",
+    "fhirVersion": "4.0.1",
+    "exchangeProtocolSHA256": "98afd99d770387d65a40fe0ebecc34f62f6bc95b6c695aaaaa1e3f97987eee99"
+  },
+  "bundles": {
+    "original": {
+      "path": "resources/original.json",
+      "sha256": "3db1ce426499347eff242e3933c67f25e787ba8226b25db03dd6e25f82d4fccb",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:I8TcW3NvmUyaAVzIhPiY7oo0EA5uOn979Nhuixy0STo"
+        }
+      ]
+    },
+    "corrected": {
+      "path": "resources/corrected.json",
+      "sha256": "a59309febe4cc93ef0280de4c7112eac0c26ecb5885c4a970d6232a5c4c1a506",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:coyKAaPUs9QdAHkecsNE5g5dUzACb3FAv_vLQDiyf8w"
+        }
+      ]
+    },
+    "altered-retry": {
+      "path": "resources/altered-retry.json",
+      "sha256": "89f291e2e80f43de353327e877e3956628e728b41497e33b40275d6975341913",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:I8TcW3NvmUyaAVzIhPiY7oo0EA5uOn979Nhuixy0STo"
+        }
+      ]
+    },
+    "reformatted-retry": {
+      "path": "resources/reformatted-retry.json",
+      "sha256": "5a346ec28baec4deaea8b90130c1ae4fbdffd680544e94447cf258ece4f5da74",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:I8TcW3NvmUyaAVzIhPiY7oo0EA5uOn979Nhuixy0STo"
+        }
+      ]
+    },
+    "lexeme-retry": {
+      "path": "resources/lexeme-retry.json",
+      "sha256": "0385103a9dd408ed1c4ce14f1683c5d05b4e251710317f00a37af53b05b10565",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:57rOqeDd5AVmNxQma4fZXGMnlb8zrZrHSCQKb0TMe9M"
+        }
+      ]
+    },
+    "reconverted": {
+      "path": "resources/reconverted.json",
+      "sha256": "13d7b3fae3547b8f9202c7845083bfd9f689cc4e55de08e8de942738a28756f3",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:62Xc65RPZmki7UB7iYw2CT4BMvNH9Gt8WUXsSwkl2P8"
+        }
+      ]
+    },
+    "unordered-a": {
+      "path": "resources/unordered-a.json",
+      "sha256": "29ede4ea2da37f307b60f24dea5b20a7db93e097a992d96eff3b9690c8f4cea0",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:PaxxOvAs91EJRAKUFZMqjzU4GlgXld9rdRf_xswYpWw"
+        }
+      ]
+    },
+    "unordered-b": {
+      "path": "resources/unordered-b.json",
+      "sha256": "ff1fb5d5434074ced8cd6ebb148ee0aa74e74e3d74521ed7f7a0a06eadaec6dc",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:rN1qE7AnoFKaJhnAPooL9VFq1Uh1DGDxT3GzG6eJF44"
+        }
+      ]
+    },
+    "pending": {
+      "path": "resources/pending.json",
+      "sha256": "79235f31e1f9ceaebffd3de4a3a985d8ec2b30b67b241fdfaac89465eb0ba807",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:wowwu5_jxYykm0KTPrF1NVtu0asK9xWjoapLoGOXzyw"
+        }
+      ]
+    },
+    "target": {
+      "path": "resources/target.json",
+      "sha256": "de2d253b4ffe89929e92df5c2c5eea81a88b38baccd941a80a2e45d82dc0ef9b",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:TQHdUGNfFyyNL6tbhoyEdOGuFaXmRWlGX71Rz1hMJno"
+        }
+      ]
+    },
+    "retraction": {
+      "path": "resources/retraction.json",
+      "sha256": "02eef355417fcca1d8c0d6ed5def2f6349bae7fc8cf0625e7414b5c17461152b",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-retraction"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-retraction-v0/test-key/1",
+          "value": "v0:test-key:1:0JJ96w-JxTpK7Bb-910L_61f3KJdI8Cr4eSGTpJ7L7o"
+        },
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-retraction"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-retraction-v0/test-key/1",
+          "value": "v0:test-key:1:B21Bfil3Angm31WXctopw5mzf3r2zaP3cR4dfxh-gbg"
+        }
+      ]
+    },
+    "source-record-target-retraction": {
+      "path": "resources/source-record-target-retraction.json",
+      "sha256": "bea24e01e77c180c8f7c69cb9fc90bfc5cddba375d949ca7646ae4929b3cafd3",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-retraction"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-retraction-v0/test-key/1",
+          "value": "v0:test-key:1:0JJ96w-JxTpK7Bb-910L_61f3KJdI8Cr4eSGTpJ7L7o"
+        },
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-retraction"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-retraction-v0/test-key/1",
+          "value": "v0:test-key:1:B21Bfil3Angm31WXctopw5mzf3r2zaP3cR4dfxh-gbg"
+        }
+      ]
+    },
+    "multi-v1": {
+      "path": "resources/multi-v1.json",
+      "sha256": "06756f4361abb1ee8c46e8ef44ea957d53fc44e4bc342ecab3b46d54bf4289ff",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:NQSJUQLiSfB8UFUm-DN4F3yJKBQJk01Hnjr1ZuMCDGc"
+        }
+      ]
+    },
+    "multi-v2": {
+      "path": "resources/multi-v2.json",
+      "sha256": "483f21eae5cf7b80e3ddf8f9861f67fcd4bd73fea95ba6fb62cc983e1b64e6f1",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:tTobsrtpfc56ceW0b3bMJe-3KAOSYLnENUzDpgykFec"
+        }
+      ]
+    },
+    "multi-v3": {
+      "path": "resources/multi-v3.json",
+      "sha256": "0185faeac101b6c6aa5a09175a7caf2b622c4188f43a65bc20fb8f927cc56af7",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:-0FOFDNefG_F1Kijariy5UrCFGYN10hKiIu4RyF_VWA"
+        }
+      ]
+    },
+    "equal-version-later-recorded": {
+      "path": "resources/equal-version-later-recorded.json",
+      "sha256": "ec82f8e17cc12dc29c0b271fb56631c315791cdc9d47e809112952c1b872fa35",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:FFtAoENlRmglBM3sGXPCP3C-SiYzk5KqUROAxK7sjDM"
+        }
+      ]
+    },
+    "equal-version-reconversion": {
+      "path": "resources/equal-version-reconversion.json",
+      "sha256": "52d50fda7e974ec9f2603d902007a2231bbfb2378badaaf24ecae6315ba594d1",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:NeQ-uDYACuiF9yijNydPYDDtkK6QJiTytLzmR2Lliw4"
+        }
+      ]
+    },
+    "equal-version-equal-recorded": {
+      "path": "resources/equal-version-equal-recorded.json",
+      "sha256": "3c95b2b7577a418e047883b8b319d24c3410c83ac6a94e5ae9834ba4f532e8a0",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:xXRvK4HIFPEXVYyBgM90FNbIPDZfsMNsoBkjQosbp8o"
+        }
+      ]
+    },
+    "other-writer": {
+      "path": "resources/other-writer.json",
+      "sha256": "b8ff91b4fa8e1b4b02263752b55cd42e4c2cc82f8c6685d5d1e1dd19ca192552",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:52Q6md0UZ0wG5BDeLVhz-LdbDVfqBARUXBvV0fFj_8Y"
+        }
+      ]
+    },
+    "missing-order": {
+      "path": "resources/missing-order.json",
+      "sha256": "88809afa1be484bf6778e95127221ad2a6c5077f416a5ca6bd7227e74761be30",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:I7oI-P0smVTBW-1WvmgeT2UR9I2UDPNuHasdnxNOR3U"
+        }
+      ]
+    },
+    "changed-source-record": {
+      "path": "resources/changed-source-record.json",
+      "sha256": "a4d72f680177edc1d3aa6568ed5be39221f9e78d4fac7d409b2d0cbe4c811d26",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:VSrL_eGaokv2Z16RAt1_kaSSYjvHh3Ks8EYCNsEUTTw"
+        }
+      ]
+    },
+    "mixed-admission": {
+      "path": "resources/mixed-admission.json",
+      "sha256": "ef600e9fed716d2f034aede779f05d456f755cf56943d4d66ff24259f294fa6c",
+      "recordVersions": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:VSrL_eGaokv2Z16RAt1_kaSSYjvHh3Ks8EYCNsEUTTw"
+        },
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                "code": "record-version"
+              }
+            ]
+          },
+          "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+          "value": "v0:test-key:1:TQHdUGNfFyyNL6tbhoyEdOGuFaXmRWlGX71Rz1hMJno"
+        }
+      ]
+    }
+  }
+}

@@ -3,10 +3,13 @@
 # SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
 # SPDX-License-Identifier: MIT
 
-"""HealthKit exchange events shaped like the ones MHC iOS writes, for tests."""
+"""HealthKit exchange Bundles shaped like the ones MHC iOS writes (grove-fhir 0.9.0), for tests."""
 
 from __future__ import annotations
 
+import copy
+import hashlib
+import json
 import uuid
 from typing import Any
 
@@ -16,13 +19,14 @@ from mhc_export.config import (
     DEFAULT_PARTICIPANT_SYSTEM,
     DEFAULT_STUDY_PROTOCOL,
 )
-from mhc_export.grove.event import ENTRY_KEY_EXT, ROLE_SYSTEM, entry_full_url, entry_node_value
+from mhc_export.grove.event import ENTRY_KEY_EXT, RECORD_VERSION_EXT, ROLE_SYSTEM, entry_full_url
 from mhc_export.grove.healthkit import (
     APP_VERSION_TYPE,
     APPLE_BUNDLE_ID,
     HK_APPLICATION_DEVICE,
     HK_CONVERSION_PROVENANCE,
     HK_IDENTIFIER_TYPE,
+    HK_SOURCE_REVISION,
     HK_SOURCE_TYPE,
     MDC,
     PARTICIPANT_TYPE,
@@ -33,13 +37,13 @@ from mhc_export.grove.healthkit import (
 )
 from mhc_export.identity.grove_ids import GroveKey, identifier_system, opaque_identity
 
-PRODUCER_KEY = GroveKey(bytes(range(32)), "store", 1)
+# The app's key id is a per-participant key fingerprint behind the prefix "s".
+PRODUCER_KEY = GroveKey(bytes(range(32)), "s1QrjbQyQ", 1)
 ROOT = DEFAULT_DEPLOYMENT_ROOT
 HR = "HKQuantityTypeIdentifierHeartRate"
 STORE_SYSTEM = "https://myheartcounts.stanford.edu/fhir/NamingSystem/healthkit-repository"
 MOBILE_SD = "https://grovealliance.org/fhir/mobile/StructureDefinition/"
 WRITER_VERSION = MOBILE_SD + "grove-writer-record-version"
-EVENT_SERIES = "1f5c58aa-6ec6-4e79-a682-829a9debd3f5"
 
 
 def _role(code: str) -> dict:
@@ -69,13 +73,15 @@ def source_output(uid: str, sample_type: str, native: str, measurement: str, key
 
 
 def _snapshot(name: str, key: GroveKey) -> dict:
-    return _opaque("device-snapshot", ["healthkit", "snapshot", STORE_SYSTEM, name], key)
+    return _opaque("device-snapshot", [DEFAULT_PARTICIPANT_SYSTEM, "subject", "device", name], key)
+
+
+def _context(uid: str, role: str, name: str, key: GroveKey) -> dict:
+    return _opaque("context-snapshot", [DEFAULT_PARTICIPANT_SYSTEM, uid, role, name], key)
 
 
 class _Event:
-    def __init__(self, seq: int) -> None:
-        self.system = f"{ROOT}/NamingSystem/grove-event-v0"
-        self.value = f"e0:{EVENT_SERIES}:{seq}"
+    def __init__(self) -> None:
         self.entries: list[dict] = []
 
     def add(self, resource: dict, key: dict) -> str:
@@ -85,19 +91,11 @@ class _Event:
         )
         return url
 
-    def node(self, role: str, ordinal: int = 0) -> dict:
-        return {
-            "type": _role("entry-node"),
-            "system": f"{ROOT}/NamingSystem/grove-entry-node-v0",
-            "value": entry_node_value(self.system, self.value, role, ordinal),
-        }
-
     def bundle(self, profile: str, timestamp: str) -> dict:
         return {
             "resourceType": "Bundle",
             "meta": {"profile": [MOBILE_SD + profile]},
             "type": "collection",
-            "identifier": {"type": _role("event"), "system": self.system, "value": self.value},
             "timestamp": timestamp,
             "entry": self.entries,
         }
@@ -134,16 +132,17 @@ def hk_event(
     study_version: str | None = "44",
     recording_method: str | None = "automatically-recorded",
     author_bundle: str | None = "com.apple.health.81C3A8D5",
-    seq: int = 1,
+    source_revision: dict[str, str] | None = None,
     key: GroveKey = PRODUCER_KEY,
     status: str = "final",
 ) -> dict:
-    """One active event with one Observation, a recording device, the MHC app as assembler, the source app as
+    """One active record with one Observation, a recording device, the MHC app as assembler, the source app as
     author and the study attribution; writer is (sync identifier, version)."""
-    event = _Event(seq)
+    event = _Event()
+    patient_id = _context(uid, "patient", uid, key)
     patient = event.add(
-        {"resourceType": "Patient", "identifier": [{"system": DEFAULT_PARTICIPANT_SYSTEM, "value": uid}]},
-        event.node("patient"),
+        {"resourceType": "Patient", "identifier": [{"system": DEFAULT_PARTICIPANT_SYSTEM, "value": uid}, patient_id]},
+        patient_id,
     )
     watch_id = _snapshot("watch", key)
     watch = event.add(
@@ -184,18 +183,26 @@ def hk_event(
         )
     extensions: list[dict] = [{"url": HK_SOURCE_TYPE, "valueCode": sample_type}]
     if study_version is not None:
+        plan_id = _context(uid, "plan-definition", study_version, key)
         plan = event.add(
             {
                 "resourceType": "PlanDefinition",
+                "identifier": [plan_id],
                 "url": DEFAULT_STUDY_PROTOCOL,
                 "version": study_version,
                 "status": "active",
             },
-            event.node("plan-definition"),
+            plan_id,
         )
+        study_id = _context(uid, "research-study", study_version, key)
         study = event.add(
-            {"resourceType": "ResearchStudy", "status": "active", "protocol": [{"reference": plan}]},
-            event.node("research-study"),
+            {
+                "resourceType": "ResearchStudy",
+                "identifier": [study_id],
+                "status": "active",
+                "protocol": [{"reference": plan}],
+            },
+            study_id,
         )
         extensions.append({"url": RESEARCH_STUDY_EXT, "valueReference": {"reference": study}})
     if recording_method:
@@ -242,10 +249,17 @@ def hk_event(
         entity["agent"] = [
             {"type": {"coding": [{"system": PARTICIPANT_TYPE, "code": "author"}]}, "who": {"reference": author_url}}
         ]
+    if source_revision:
+        members = [{"url": k, "valueString": v} for k, v in source_revision.items()]
+        entity["extension"] = [{"url": HK_SOURCE_REVISION, "extension": members}]
+    # Receivers never recompute the record version, so any digest that changes with the content will do.
+    digest = hashlib.sha256(json.dumps([observation, recorded], sort_keys=True).encode()).hexdigest()
+    version = _opaque("record-version", [record["system"], record["value"], digest], key)
     event.add(
         {
             "resourceType": "Provenance",
             "meta": {"profile": [HK_CONVERSION_PROVENANCE]},
+            "extension": [{"url": RECORD_VERSION_EXT, "valueIdentifier": version}],
             "activity": {
                 "coding": [{"system": "http://terminology.hl7.org/CodeSystem/iso-21089-lifecycle", "code": "transform"}]
             },
@@ -257,7 +271,7 @@ def hk_event(
             "occurredDateTime": recorded,
             "recorded": recorded,
         },
-        event.node("conversion-provenance"),
+        version,
     )
     return event.bundle("grove-mobile-exchange-bundle", recorded)
 
@@ -269,13 +283,13 @@ def hk_retraction(
     sample_type: str = HR,
     measurement: str = "heart-rate",
     disclose_native: bool = True,
-    seq: int = 2,
     key: GroveKey = PRODUCER_KEY,
     recorded: str = "2026-08-21T08:00:01Z",
 ) -> dict:
-    """A retraction of one HealthKit record, naming its Observation output and disclosing the record id."""
-    event = _Event(seq)
-    target_ext = [{"url": MOBILE_SD + "grove-retraction-target-role", "valueCode": "primary-output"}]
+    """A retraction of one HealthKit record through its one source-record target, disclosing the record id."""
+    event = _Event()
+    record = source_record(uid, sample_type, native, key)
+    target_ext = [{"url": MOBILE_SD + "grove-retraction-target-role", "valueCode": "source-record"}]
     if disclose_native:
         target_ext.append(
             {
@@ -302,20 +316,26 @@ def hk_retraction(
                     "who": {"type": "Device", "identifier": app_id},
                 }
             ],
-            "entity": [{"role": "source", "what": {"identifier": source_record(uid, sample_type, native, key)}}],
-            "target": [
-                {
-                    "extension": target_ext,
-                    "type": "Observation",
-                    "identifier": source_output(uid, sample_type, native, measurement, key),
-                }
-            ],
+            "entity": [{"role": "source", "what": {"identifier": record}}],
+            "target": [{"extension": target_ext, "identifier": record}],
             "occurredDateTime": recorded,
             "recorded": recorded,
         },
-        event.node("retraction-provenance"),
+        _opaque("record-retraction", [record["system"], record["value"]], key),
     )
     return event.bundle("grove-mobile-retraction-bundle", recorded)
+
+
+def packed(*bundles: dict) -> dict:
+    """One Bundle carrying the records of several of one kind, each shared node once, as the app packs them."""
+    out = copy.deepcopy(bundles[0])
+    seen = {e["fullUrl"] for e in out["entry"]}
+    for bundle in bundles[1:]:
+        for entry in bundle["entry"]:
+            if entry["fullUrl"] not in seen:
+                out["entry"].append(copy.deepcopy(entry))
+                seen.add(entry["fullUrl"])
+    return out
 
 
 def native(n: int) -> str:
@@ -330,7 +350,7 @@ def views(bundle: dict, uid: str, sample_type: str = HR, settings: Any = None) -
     from mhc_export.transform.specs import default_registry
 
     settings = settings or GroveSettings()
-    cfg = EventConfig(settings.deployment_root, settings.producer_namespaces, settings.participant_system)
+    cfg = EventConfig(settings.deployment_root, settings.participant_system)
     spec = default_registry().get(sample_type)
     return views_from_event(parse_event(bundle, cfg), uid=uid, spec=spec, settings=settings, warnings=[])
 

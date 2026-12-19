@@ -1,694 +1,44 @@
 {
- "pin": "e04ab868401faa8984105e09b3077336519a0ef9",
- "testVectors": {
-  "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-  "keyId": "test-key",
-  "epoch": "1",
-  "warning": "Public conformance key only. A production deployment must reject this key.",
-  "identitySystems": [
-   {
-    "identityKind": "source-record",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1"
-   },
-   {
-    "identityKind": "source-output",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-source-output-v0/test-key/1"
-   },
-   {
-    "identityKind": "writer-record",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-writer-record-v0/test-key/1"
-   },
-   {
-    "identityKind": "provider-record",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-provider-record-v0/test-key/1"
-   },
-   {
-    "identityKind": "provider-output",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-provider-output-v0/test-key/1"
-   },
-   {
-    "identityKind": "source-artifact",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-source-artifact-v0/test-key/1"
-   },
-   {
-    "identityKind": "provider-artifact",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-provider-artifact-v0/test-key/1"
-   },
-   {
-    "identityKind": "source-context",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-source-context-v0/test-key/1"
-   },
-   {
-    "identityKind": "recording-device",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-recording-device-v0/test-key/1"
-   },
-   {
-    "identityKind": "device-snapshot",
-    "system": "https://study.example.org/fhir/NamingSystem/grove-device-snapshot-v0/test-key/1"
-   }
-  ],
-  "measurementExamples": {
-   "effectiveInstant": "2026-08-19T10:30:00-07:00",
-   "effectivePeriodStart": "2026-08-19T00:00:00-07:00",
-   "effectivePeriodEnd": "2026-08-20T00:00:00-07:00",
-   "healthConnectLastModifiedTime": "2026-08-20T08:00:00Z",
-   "nativeRecordPrefix": "record-",
-   "repositoryScope": {
-    "system": "https://study.example.org/fhir/NamingSystem/source-repository",
-    "value": "1f5c58aa-6ec6-4e79-a682-829a9debd3f5"
-   },
-   "providerScope": {
-    "system": "https://study.example.org/fhir/NamingSystem/provider-account",
-    "value": "acct-7f3a9c"
-   },
-   "globalProviderScope": {
-    "system": "https://study.example.org/fhir/NamingSystem/provider-key-space",
-    "value": "oura-document-id-global"
-   },
-   "coordinates": {
-    "canonicalInstant": "2026-08-19T17:30:00.000000000Z",
-    "canonicalPeriodStart": "2026-08-19T07:00:00.000000000Z",
-    "canonicalPeriodEnd": "2026-08-20T07:00:00.000000000Z",
-    "occurrence": "0",
-    "sleepStageToken": "STAGE_TYPE_LIGHT",
-    "exerciseSegmentToken": "EXERCISE_LAP"
-   }
+ "version": "0.9.0",
+ "protocolVersion": 0,
+ "bundle": {
+  "semanticUnit": "The record: one immutable source-record revision with every output derived from it and exactly one conversion Provenance targeting those outputs, or one retraction assertion for one whole source record. One exchange Bundle carries one or more records of one kind, active or retraction, and of one subject. The Bundle is a container: packing records into Bundles, or repacking them, changes no record.",
+  "recordUnit": "A record unit is a record's lifecycle Provenance, that Provenance's targets, and the forward literal closure from them: every literal Reference in their elements and extensions, including Provenance.agent.who, Provenance.entity.agent.who, and Device.parent, followed transitively over the Bundle's entries. A ResearchSubject joins every record whose closure contains the ResearchStudy it references. A shared node (a Patient, Device, ResearchStudy, ResearchSubject, PlanDefinition, or QuestionnaireResponse) may lie in several record units and appears once in its Bundle. Validators compute record units by directed reachability; a supporting entry that lies in no record unit is not connected.",
+  "identifier": {
+   "cardinality": "0..1",
+   "groveRoleAllowed": false,
+   "rule": "Bundle.identifier is an optional, untyped transport id with no Grove identifier role and no format. It names no record and enters no identity."
   },
-  "identities": [
-   {
-    "id": "unicode-and-separator-source-record",
-    "identityKind": "source-record",
-    "components": [
-     "health-connect",
-     "RestingHeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "record|\u6771\u4eac"
-    ],
-    "value": "v0:test-key:1:BDCkwCFA2Wg4-fHVRsy4L0JWYuvQknZkCTXL4Ct01IQ"
-   },
-   {
-    "id": "multi-output-sample",
-    "identityKind": "source-output",
-    "components": [
-     "health-connect",
-     "HeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "record-heart-001",
-     "sample",
-     "2026-08-19T10:30:00.000000000Z|0"
-    ],
-    "value": "v0:test-key:1:MYPFjAMsSt0suOqpN29y_KjG__sagIpCbYKAfVKx6ck"
-   },
-   {
-    "id": "provider-account-complete-pair",
-    "identityKind": "provider-record",
-    "components": [
-     "withings",
-     "measure",
-     "https://accounts.example.org",
-     "patient|\u03b1",
-     "17348211"
-    ],
-    "value": "v0:test-key:1:qfmx1ajnVg_rNE8qiL_hIAWI8GtbVpRtf6T2RWREezM"
-   },
-   {
-    "id": "provider-output-domain-separated",
-    "identityKind": "provider-output",
-    "components": [
-     "withings",
-     "getmeas:9+10",
-     "https://accounts.example.org",
-     "patient|\u03b1",
-     "17348211",
-     "blood-pressure-panel",
-     "single"
-    ],
-    "value": "v0:test-key:1:mum-FTSsu6Kv_QBFNSjcFuznTp5C6D3QnrQ6iwm23Ec"
-   },
-   {
-    "id": "provider-artifact-domain-separated",
-    "identityKind": "provider-artifact",
-    "components": [
-     "google-health-api",
-     "heart-rate",
-     "https://accounts.example.org",
-     "patient|\u03b1",
-     "recording-001",
-     "provider-recording",
-     "0"
-    ],
-    "value": "v0:test-key:1:0LxvhsWmRngwxPPMqWk7--4qTN8Wa1j-oTbGuMCCgrA"
-   },
-   {
-    "id": "generic-source-artifact",
-    "identityKind": "source-artifact",
-    "components": [
-     "sensorkit",
-     "device-usage",
-     "https://store.example.org",
-     "default",
-     "record-001",
-     "native-recording",
-     "0"
-    ],
-    "value": "v0:test-key:1:iN5W23PWv_0jfI3RuCiO__c--cElAPDllZ4Gl_3CUPM"
-   },
-   {
-    "id": "writer-record-complete-application-pair",
-    "identityKind": "writer-record",
-    "components": [
-     "https://applications.example.org",
-     "com.withings.wiscale2",
-     "logical-record-001"
-    ],
-    "value": "v0:test-key:1:DvVpDnGZfj28tqpozMhpZSHjT2J65wvN_bmTYu0x0Cw"
-   },
-   {
-    "id": "healthkit-medication-source-context",
-    "identityKind": "source-context",
-    "components": [
-     "healthkit",
-     "medication-health-concept",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "2f8a51c6-9d34-4e07-b2f1-63c8ad905e12"
-    ],
-    "value": "v0:test-key:1:YTeSyVMN8VDKaIp7rLq6h9HfDIypiKcwO-nFqCJA8Dk"
-   },
-   {
-    "id": "recording-device-per-unit",
-    "identityKind": "recording-device",
-    "components": [
-     "healthkit",
-     "https://study.example.org/participants",
-     "participant-001",
-     "watch-unit-token-001"
-    ],
-    "value": "v0:test-key:1:BZfymBSOLQlRaEwkvjBNFKbiTvUoNrz8CJEgYlztkus"
-   },
-   {
-    "id": "device-snapshot-per-event",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:42",
-     "application",
-     "com.example.app|1.2.3"
-    ],
-    "value": "v0:test-key:1:Q2sME_dGFj94xyprI1HtMokER94GYsHINZi0ilnsnRY"
-   },
-   {
-    "id": "normative-corpus-heart-rate-source-record",
-    "identityKind": "source-record",
-    "components": [
-     "health-connect",
-     "HeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "record-heart-001"
-    ],
-    "value": "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY"
-   },
-   {
-    "id": "normative-corpus-heart-rate-source-output",
-    "identityKind": "source-output",
-    "components": [
-     "health-connect",
-     "HeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "record-heart-001",
-     "sample",
-     "2026-08-20T15:30:00.251000000Z|0"
-    ],
-    "value": "v0:test-key:1:PPULnf0LKpASjIj8mU5TKafPKig_oqWND3_dHFShGd8"
-   },
-   {
-    "id": "normative-corpus-heart-rate-source-artifact",
-    "identityKind": "source-artifact",
-    "components": [
-     "health-connect",
-     "HeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "record-heart-001",
-     "heart-rate-samples",
-     "0"
-    ],
-    "value": "v0:test-key:1:ZWmx94XtgArrE8XO6W6LQ7QYbkiWCIn-K1JVw8hxwrI"
-   },
-   {
-    "id": "normative-corpus-retraction-application-snapshot",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:43",
-     "application",
-     "com.example.app|1.2.3"
-    ],
-    "value": "v0:test-key:1:JUZooa4NZX-rlMn9-NC8W078xzEuUO9X3Xo1mgk0Vac"
-   },
-   {
-    "id": "questionnaire-extraction-source-record",
-    "identityKind": "source-record",
-    "components": [
-     "questionnaire",
-     "QuestionnaireResponse",
-     "https://study.example.org/fhir/NamingSystem/questionnaire-response",
-     "default",
-     "home-vitals-2026-08-28"
-    ],
-    "value": "v0:test-key:1:7_7dmqTFxPH01QGTycmp8nIPty7WwphH2X0ZaV-p3wk"
-   },
-   {
-    "id": "questionnaire-extraction-body-weight-output",
-    "identityKind": "source-output",
-    "components": [
-     "questionnaire",
-     "QuestionnaireResponse",
-     "https://study.example.org/fhir/NamingSystem/questionnaire-response",
-     "default",
-     "home-vitals-2026-08-28",
-     "body-weight",
-     "single"
-    ],
-    "value": "v0:test-key:1:oY5ARo6F_wNj5wVdtFqORMdUwZ__B9kQ6GW1RSaEz10"
-   },
-   {
-    "id": "questionnaire-extraction-blood-pressure-output",
-    "identityKind": "source-output",
-    "components": [
-     "questionnaire",
-     "QuestionnaireResponse",
-     "https://study.example.org/fhir/NamingSystem/questionnaire-response",
-     "default",
-     "home-vitals-2026-08-28",
-     "blood-pressure",
-     "single"
-    ],
-    "value": "v0:test-key:1:ljzpyfYa15oOpj_A37-cd-_8JXqQwwfomR9iT0gct6g"
-   },
-   {
-    "id": "questionnaire-extraction-application-snapshot",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:6f9d1c4a-2b7e-4f18-9c33-5a1d0e7b2c48:1",
-     "application",
-     "org.grovealliance.example.client|1.4.0|1402"
-    ],
-    "value": "v0:test-key:1:W8r_v8DzqOippQF5DUZiyhr_iwyRQk3NTa_sQLF8aM0"
-   },
-   {
-    "id": "receiver-secondary-output",
-    "identityKind": "source-output",
-    "components": [
-     "health-connect",
-     "HeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "record-heart-001",
-     "sample",
-     "2026-08-20T15:30:01.251000000Z|0"
-    ],
-    "value": "v0:test-key:1:BYrV6N3A1WrjO1saOCgLww1gdAQqFQ5jLoFoTKwec9c"
-   },
-   {
-    "id": "receiver-changed-source-record",
-    "identityKind": "source-record",
-    "components": [
-     "health-connect",
-     "HeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "another-record"
-    ],
-    "value": "v0:test-key:1:WssrtI7oYzcgG0mFxlitvSznCx4esKSDEbK-bOUQpTk"
-   },
-   {
-    "id": "receiver-application-snapshot-67",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:67",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:2f3FbY5IkXSZQs9xgEChYLIWANCcdFhDmauCsjHgA7A"
-   },
-   {
-    "id": "receiver-other-writer",
-    "identityKind": "writer-record",
-    "components": [
-     "https://study.example.org/apps",
-     "another-writer",
-     "heart-rate-1"
-    ],
-    "value": "v0:test-key:1:5mIZKnS2ox49bXbK-YuTn_SPDVdslEyQIsXF7oV2h3k"
-   },
-   {
-    "id": "receiver-application-snapshot-60",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:60",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:dFdgpZqSrZI83hNxyslxoI1qXUlq0fa2bAo4tnhv2CE"
-   },
-   {
-    "id": "receiver-application-snapshot-61",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:61",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:G0shWKztBFVa7S2QFoeDhU71zLfIEkS5BkE_3jFpiNk"
-   },
-   {
-    "id": "receiver-application-snapshot-62",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:62",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:tfnsLulBQxFAOUV6gNjzORPIjCXbXgrqMMZ3bvNa1ik"
-   },
-   {
-    "id": "receiver-application-snapshot-63",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:63",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:-mUWvC9wBT8cKHPAO4t6fvsJW9ele_WgaEO0swH-tQc"
-   },
-   {
-    "id": "receiver-application-snapshot-64",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:64",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:EYUasFsZmO8n8-2AWt5w5VyYh-6Yz5-5vSybbwLlMb8"
-   },
-   {
-    "id": "receiver-application-snapshot-65",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:65",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:oPK4uLWJLUJo8JL5r7lWjaQL8dAiSAsfVOtqsk6ruQ8"
-   },
-   {
-    "id": "receiver-application-snapshot-66",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:66",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:Tj726etFKNnHaooVq2wP2K9I5odIL8ZDIp4yvqJJtS4"
-   },
-   {
-    "id": "receiver-writer",
-    "identityKind": "writer-record",
-    "components": [
-     "https://study.example.org/apps",
-     "fixture-writer",
-     "heart-rate-1"
-    ],
-    "value": "v0:test-key:1:TN39cF6jcCICy4SlWBjpAulk4eMlcb-KM3MwESD9cvw"
-   },
-   {
-    "id": "receiver-target-record",
-    "identityKind": "source-record",
-    "components": [
-     "questionnaire",
-     "heart-rate",
-     "https://study.example.org/repositories",
-     "fixture",
-     "record-2"
-    ],
-    "value": "v0:test-key:1:TE47APXmta6xbmGufkf8LBv8q3aPR4NDn9bltP7vEn4"
-   },
-   {
-    "id": "receiver-target-output",
-    "identityKind": "source-output",
-    "components": [
-     "questionnaire",
-     "heart-rate",
-     "https://study.example.org/repositories",
-     "fixture",
-     "record-2",
-     "primary",
-     "0"
-    ],
-    "value": "v0:test-key:1:M6afafiHPF1Pqyg4OZ5IN0R_8s97oM3WWy904IjTwy8"
-   },
-   {
-    "id": "receiver-application-snapshot-41",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:41",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:s7LpE9vScdo_lguSPQ-KetFYzpcgwAdbUFlTLS8ECPY"
-   },
-   {
-    "id": "receiver-application-snapshot-42",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:42",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:FhFF4pknUiHfdg3v3p6KQYzE8ZI_U3YKj-IdsYcRpLU"
-   },
-   {
-    "id": "receiver-application-snapshot-44",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:44",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:6I8uWw-e6duXMHPcuf6Zcjv5YKphw1S0hZgfq1N9EMM"
-   },
-   {
-    "id": "receiver-application-snapshot-45",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:45",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:v4OvFw1CH0dYyiwUrWICl6MPUpp9BrBDva51303xv4M"
-   },
-   {
-    "id": "receiver-application-snapshot-46",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:46",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:P-CZcBXDylBtujPUTLBrMVc24OEl_83sh_WrgLhEGfk"
-   },
-   {
-    "id": "receiver-application-snapshot-47",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:47",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:7CSIYKL1G_jH0947A2Wrz5arDAmPJ__NU5syHdbiLFk"
-   },
-   {
-    "id": "multi-study-application-snapshot-50",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:50",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:IPo3xVSPUNGwqi_4L3JZCTpztid-H4rQEvEt3YZ2TcU"
-   },
-   {
-    "id": "multi-study-application-snapshot-51",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:51",
-     "application",
-     "fixture-app"
-    ],
-    "value": "v0:test-key:1:1BRlmWamqCymL8adxO0bJCs1rV4L6ZGkPUGzrOfixnw"
-   },
-   {
-    "id": "questionnaire-extraction-host-snapshot",
-    "identityKind": "device-snapshot",
-    "components": [
-     "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-     "e0:6f9d1c4a-2b7e-4f18-9c33-5a1d0e7b2c48:1",
-     "host",
-     "iPhone17,1|26.0"
-    ],
-    "value": "v0:test-key:1:Bjx_NBNO2-QhII9c1M5mcLUUOJRB0YSTXbg68kkTDdc"
-   }
-  ],
-  "invalidIdentities": [
-   {
-    "id": "empty-typed-component",
-    "identityKind": "source-record",
-    "components": [
-     "health-connect",
-     "RestingHeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "",
-     "record-001"
-    ],
-    "expectedError": "empty-component"
-   },
-   {
-    "id": "provider-components-under-generic-record-kind",
-    "identityKind": "source-record",
-    "components": [
-     "oura",
-     "daily_activity",
-     "https://accounts.example.org",
-     "patient-001",
-     "activity-001"
-    ],
-    "expectedError": "provider-kind-required"
-   },
-   {
-    "id": "provider-components-under-generic-output-kind",
-    "identityKind": "source-output",
-    "components": [
-     "withings",
-     "getmeas:9+10",
-     "https://accounts.example.org",
-     "patient-001",
-     "17348211",
-     "blood-pressure-panel",
-     "single"
-    ],
-    "expectedError": "provider-kind-required"
-   },
-   {
-    "id": "provider-components-under-generic-artifact-kind",
-    "identityKind": "source-artifact",
-    "components": [
-     "google-health-api",
-     "heart-rate",
-     "https://accounts.example.org",
-     "patient-001",
-     "recording-001",
-     "provider-recording",
-     "0"
-    ],
-    "expectedError": "provider-kind-required"
-   },
-   {
-    "id": "negative-part-index",
-    "identityKind": "source-artifact",
-    "components": [
-     "health-connect",
-     "HeartRateRecord",
-     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-     "default",
-     "record-heart-001",
-     "heart-rate-samples",
-     "-1"
-    ],
-    "expectedError": "non-canonical-part-index"
-   },
-   {
-    "id": "leading-zero-part-index",
-    "identityKind": "provider-artifact",
-    "components": [
-     "google-health-api",
-     "heart-rate",
-     "https://accounts.example.org",
-     "patient|\u03b1",
-     "recording-001",
-     "provider-recording",
-     "01"
-    ],
-    "expectedError": "non-canonical-part-index"
-   }
-  ],
-  "event": {
-   "system": "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-   "producerInstance": "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-   "sequence": "42",
-   "value": "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:42"
+  "times": {
+   "occurred": "The source activity or retraction-detection time, carried on Provenance.occurred[x].",
+   "recorded": "The time the Provenance assertion was recorded; mandatory Provenance.recorded. It orders the versions of one source record that writer evidence does not order (lifecycle.active.versionSelection).",
+   "packed": "The time the Bundle was packed; mandatory Bundle.timestamp. It enters no identity, so a record packed into another Bundle keeps its record version."
   },
-  "entryNode": {
-   "system": "https://study.example.org/fhir/NamingSystem/grove-entry-node-v0",
-   "role": "conversion-provenance",
-   "ordinal": "0",
-   "value": "n0:conversion-provenance:0:8JmcQF7rmULm9uJBkHWruJwfMu3GJTxGWqXWn2DGqWk",
-   "fullUrl": "urn:uuid:71abc484-b9ee-511e-b22a-5b35d026d620"
-  },
-  "fullUrls": [
-   {
-    "id": "unicode-value-and-escaped-system",
-    "system": "https://xn--fsq.example/%E8%AD%98%E5%88%A5%E5%AD%90",
-    "value": "caf\u00e9|\u6771\u4eac",
-    "fullUrl": "urn:uuid:d35e4203-71f6-595c-bd1b-306b8414974e"
-   }
-  ]
+  "retry": "A record's retry identity is its record version (recordVersion). An exact retry repeats the record-version key and the lossless tokens of every resource of the record, in any Bundle and under any Bundle.identifier or Bundle.timestamp. Any change to the conversion Provenance or an output, including a re-conversion's new Provenance.recorded or a changed decimal lexeme, is a new version of the source record.",
+  "transport": "Bundle.type is collection. Bundle.entry.request and Bundle.entry.response are prohibited; repository application and atomicity are separate sink behavior."
  },
  "entryIdentity": {
-  "selection": "Use the selected complete business Identifier pair for a resource that has one. Otherwise use the entry-node Identifier carried by the Grove entry-node-key extension.",
+  "selection": "Every entry carries its entry key in the Grove exchange entry-key extension. The key is the resource's highest-priority typed Resource.identifier in resourceIdentifierPriority: an output selects its source-output or source-artifact Identifier, and every shared node except a QuestionnaireResponse (the application, host, and recording Device, Patient, ResearchStudy, ResearchSubject, and PlanDefinition) selects its content-snapshot Identifier, device-snapshot or context-snapshot, from Resource.identifier. Every shared context node is keyed by its content HMAC: a canonical url|version or an untyped business identifier never selects an entry key, even when immutable. Two resource types carry their key in the entry-key extension with no typed Resource.identifier. A Provenance has no identifier in R4, so it uses its record-version (active) or record-retraction (retraction) Identifier (provenanceKey), and a conversion Provenance repeats it in grove-record-version. A QuestionnaireResponse's one R4 identifier holds the submission's business identifier, so it uses its context-snapshot Identifier, node role questionnaire-response, and repeats it in grove-context-snapshot. Only a retraction Provenance carries its key on the entry alone.",
   "resourceIdentifierPriority": [
    "source-output",
    "source-artifact",
    "source-record",
    "writer-record",
    "device-snapshot",
+   "context-snapshot",
    "recording-device"
   ],
-  "entryNode": {
-   "system": "A deployment-owned absolute URI for event-scoped graph nodes.",
-   "recommendedSystemForm": "<deployment-root>/NamingSystem/grove-entry-node-v0",
-   "domain": "org.grovealliance.fhir.entry-node.v0",
-   "components": [
-    "event-system",
-    "event-value",
-    "node-role",
-    "zero-based-ordinal"
-   ],
-   "ordinal": "Zero-based among the entries that share the same node-role within the one event, counted in Bundle.entry order over the entries that carry an entry-node key. A role represented once is always 0; a second entry of that role is 1. Roles are numbered independently of one another, and an entry whose resource has a typed business Identifier takes no ordinal because it carries no entry-node key.",
-   "valueForm": "n0:<node-role>:<zero-based-ordinal>:<43-character-base64url-sha256-without-padding>",
-   "digest": "Unkeyed SHA-256 over the same unsigned 32-bit length-framed UTF-8 encoding. It is a deterministic graph key, not a privacy control."
+  "provenanceKey": {
+   "active": "record-version",
+   "retraction": "record-retraction"
   },
+  "contextSnapshotRoles": [
+   "patient",
+   "research-study",
+   "research-subject",
+   "plan-definition",
+   "questionnaire-response"
+  ],
   "fullUrl": {
    "algorithm": "UUID version 5 over the unsigned 32-bit length-framed UTF-8 fields [Identifier.system, Identifier.value]. Identifier.system is an absolute ASCII RFC 3986 URI; an IRI must first be represented as its canonical URI form (for example IDNA plus percent-encoding) before it enters FHIR or the identity preimage.",
    "namespace": "43df4575-bff7-5a57-9a80-2472cd2b0623",
@@ -696,10 +46,20 @@
    "privacy": "UUID version 5 is formatting only and makes no concealment claim."
   }
  },
+ "recordVersion": {
+  "contentDomain": "org.grovealliance.fhir.record-content.v0",
+  "content": "The record-content-digest component is the base64url SHA-256 digest, without padding, over the unsigned 32-bit length-framed UTF-8 fields [contentDomain, canonical(P), canonical(O1), ..., canonical(On)], where canonical is grove-canonical-json-v0 (canonicalJson), P is the record's conversion Provenance, and Oi is the resource the i-th Provenance.target resolves to, in Provenance.target order, each after the exclusions. Each resource is canonicalized from its lossless tokens, never re-encoded from a FHIR model. A shared node that P or an output references enters through its content-derived fullUrl, so a changed node changes its fullUrl and with it the referring JSON. A ResearchSubject that joins the record only by the bundle.recordUnit study rule is referenced by neither and stays outside the record version, as does any node that only it reaches: a changed ResearchSubject under an unchanged record version is a new context snapshot, not a new version and not an altered retry. The receiver's own enrollment and withdrawal records decide, not a producer-sent ResearchSubject. The digest has no subject component: the source-record pair is already repository-scoped and the outputs carry the subject.",
+  "exclusions": "From every resource, Resource.id. From P, every element of Provenance.extension whose url is https://grovealliance.org/fhir/mobile/StructureDefinition/grove-record-version, and then Provenance.extension itself if it is left empty. Nothing else is removed.",
+  "digestComponent": "record-content-digest",
+  "key": "The record version is the record-version v0 HMAC identity over [source-record-system, source-record-value, record-content-digest], where the source-record pair is the conversion Provenance's entity.what.identifier, under a system of the recommended form <deployment-root>/NamingSystem/grove-record-version-v0/<key-id>/<epoch>. It is the Provenance's entry key, typed record-version, and its fullUrl follows entryIdentity.fullUrl, so every version of a record has its own Provenance fullUrl while the output fullUrls stay the same. The conversion Provenance repeats it in grove-record-version (extensions.recordVersion), which carries exactly one value equal in system and value to the entry key.",
+  "retractionKey": "A retraction Provenance is keyed by the record-retraction v0 HMAC identity over [source-record-system, source-record-value] of its source-record entity, under a system of the recommended form <deployment-root>/NamingSystem/grove-record-retraction-v0/<key-id>/<epoch>. It is one key and one fullUrl per source record, carried only as the entry key: a retraction Provenance has no grove-record-version. A re-reported retraction repeats the key and fullUrl, and the first accepted wins, which loses nothing because a retraction addresses its whole source record (lifecycle.active.versionSelection.retraction).",
+  "receiverUse": "equality-and-tie-break",
+  "receiverRule": "Receivers never parse or recompute a record version: they compare the complete record-version Identifier pair for equality, which detects a retry, and order it bytewise only as lifecycle.active.versionSelection.tieBreak. Only the conformance kit recomputes it, and only under testVectors.keyHex."
+ },
  "referencePolicy": {
-  "literalClosure": "Every literal Reference in an exchange Bundle resolves to exactly one Bundle.entry.fullUrl. Contained resources and #id references are prohibited in Mobile active and retraction event Bundles.",
+  "literalClosure": "Every literal Reference in an exchange Bundle resolves to exactly one Bundle.entry.fullUrl, and that entry is an output of the referring resource's own record or a shared node of the same Bundle. A lifecycle Provenance is neither, so no literal reference reaches one, in an active or a retraction Bundle. A reference from one record to an output of another record is identifier-only. Contained resources and #id references are prohibited in Mobile active and retraction Bundles.",
   "declaredType": "When Reference.type is present on a literal reference, it is the exact target resourceType token.",
-  "governedShape": "Every reference at a governed path is either one resolving Bundle fullUrl with no logical identifier, or one identifier-only logical reference with no literal, an exact allowed Reference.type, and one complete absolute-system Identifier. Identifier-only Patient references carry the exact deployment-scoped pseudonym pair, use no Grove identifier role or protocol-reserved code-system URI, and are not fabricated Bundle nodes.",
+  "governedShape": "Every reference at a governed path is either one resolving Bundle fullUrl with no logical identifier, or one identifier-only logical reference with no literal, an exact allowed Reference.type, and one complete absolute-system Identifier. Identifier-only Patient references carry the exact deployment-scoped pseudonym pair, use no Grove identifier role or protocol-reserved code-system URI, and are not fabricated Bundle nodes. A literal Patient reference states the referenced Patient entry's pseudonym, its one identifier without a Grove role.",
   "identifierOnlyPatient": {
    "systemRule": "Identifier.system is an absolute pseudonym namespace and is not one of the protocol-reserved code-system URIs. Namespace ownership and deployment scope are producer/deployment obligations; this validator proves only absolute-URI shape and reserved-system exclusion.",
    "valueRule": "Identifier.value is the exact non-empty caller-supplied pseudonym token; producers do not normalize or replace it.",
@@ -861,17 +221,23 @@
    "activitySystem": "http://terminology.hl7.org/CodeSystem/iso-21089-lifecycle",
    "activityCode": "transform",
    "codingCardinality": "Exactly one coding from the ISO lifecycle system and zero codings from the Grove lifecycle system; translations from unrelated systems remain open.",
-   "shape": "One active Bundle contains every output derived from exactly one source record revision and exactly one conversion Provenance targeting every output.",
+   "shape": "One active Bundle contains one or more records of one subject. Each record is every output derived from exactly one source-record revision and exactly one conversion Provenance targeting every one of those outputs. The records share their supporting nodes, each a content-addressed entry that appears once in the Bundle.",
    "studyContext": {
-    "recommendedShape": "A producer that knows the participant's enrollment should bundle one ResearchStudy, its exact-revision PlanDefinition, and one ResearchSubject as event-scoped entry-node entries, reference the ResearchStudy from each output through workflow-researchStudy, and reference the PlanDefinition from ResearchStudy.protocol. An identifier-only logical ResearchStudy reference remains conformant but carries no protocol revision.",
-    "subject": "Observation.subject is the identifier-only deployment pseudonym unless the deployment supplies a Patient entry; ResearchSubject.individual references the same subject.",
-    "protocol": "ResearchStudy.protocol references a PlanDefinition entry whose url and version are exact; workflow-instantiatesCanonical is not an admitted extension.",
-    "entryNodeRoles": [
-     "patient",
-     "research-study",
-     "research-subject",
-     "plan-definition"
-    ]
+    "recommendedShape": "A producer that knows the participant's enrollment should bundle one ResearchStudy, its exact-revision PlanDefinition, and one ResearchSubject as shared nodes keyed by their context-snapshot Identifiers, reference the ResearchStudy from each output through workflow-researchStudy, and reference the PlanDefinition from ResearchStudy.protocol. An identifier-only logical ResearchStudy reference remains conformant but carries no protocol revision.",
+    "subject": "Observation.subject is the identifier-only deployment pseudonym unless the deployment supplies a Patient entry; ResearchSubject.individual references the same subject. A supplied Patient entry carries the pseudonym as its only identifier without a Grove role, so a literal and an identifier-only reference to it state the same subject, and the subject every subject-scoped key was minted over is stated on the wire; any other business identifier of the participant, such as a medical record number, does not travel on the exchange Patient.",
+    "protocol": "ResearchStudy.protocol references a PlanDefinition entry whose url and version are exact; workflow-instantiatesCanonical is not an admitted extension."
+   },
+   "versionSelection": {
+    "scope": "Normative for every receiver that keeps a current view. Selection runs within one verified subject and source binding and one complete source-record Identifier pair. A version is one distinct record-version Identifier pair, system and value, of that source record.",
+    "exactRetry": "The same record-version pair with the same lossless tokens for every resource of the record changes nothing.",
+    "alteredRetry": "The same record-version pair with other tokens is a producer integrity failure: the first accepted content stays, and the later content is disregarded, may be quarantined, and is never a version.",
+    "writerEvidence": "A version's writer evidence is the one complete writer-record Identifier pair and Grove Writer Record Version that its outputs state. Outputs stating neither are ignored; the version extension exists only on Observation and DocumentReference. No statement, a writer-record Identifier without a version, or two different statements among the outputs is no evidence.",
+    "writerOrder": "Drop every version for which another accepted version of the same source record has evidence under the same complete writer-record pair with a greater writer version. Writer versions are canonical unsigned decimals: the longer is greater, and decimals of equal length compare bytewise.",
+    "recordedOrder": "Of the versions that remain, select the latest Provenance.recorded, compared as an exact instant on the UTC timeline at its full stated precision; it is never compared as text and never rounded, as a millisecond date value would round it.",
+    "tieBreak": "Among remaining versions with equal recorded instants, select the greatest record-version Identifier.value by unsigned bytewise UTF-8 comparison, then the greatest Identifier.system. For two versions this means: comparable writer versions, the higher wins; otherwise the later recorded instant wins; otherwise the bytewise-greater key wins. With more versions, the drop step keeps a superseded writer version from returning.",
+    "membership": "The selected version's targets are the record's current outputs. Every other output of the record, including one that only an earlier version emitted, leaves the current view. Selection is never a maximum taken independently for each output.",
+    "history": "Every accepted version stays in history.",
+    "retraction": "An accepted retraction suppresses every output of every version of its Provenance.entity source record, whether the version is accepted before or after the retraction and whatever its writer version or recorded instant. From then on the record has no current outputs, and every version stays in history. The retraction's targets are informative: they neither address nor bind an output. A record is never un-retracted. Writer-record supersession across source records, which an adapter mapping may define, is a separate rule and unchanged."
    },
    "entryResourcePolicy": {
     "outputResourceTypes": [
@@ -895,7 +261,7 @@
     "containedResourcesAllowed": false,
     "supportingResourcesMustBeConnected": true,
     "profileClaimAuthority": "catalog/profile-claims.json",
-    "rule": "Every top-level entry is one admitted source-derived output, the sole conversion Provenance, or a connected supporting resource. Every output and each Device or QuestionnaireResponse matches one exact direct-profile mode. Contained resources are prohibited so clinical output cannot bypass event identity and Provenance targeting."
+    "rule": "Every top-level entry is one admitted source-derived output, a conversion Provenance, or a supporting resource connected through at least one record unit (bundle.recordUnit). Every output and each Device or QuestionnaireResponse matches one exact direct-profile mode. Contained resources are prohibited so clinical output cannot bypass record identity and Provenance targeting."
    },
    "adapterOnlyOutputProfileClaims": {
     "authority": "catalog/profile-claims.json",
@@ -912,8 +278,9 @@
    "activitySystem": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-lifecycle-event",
    "activityCode": "source-record-retracted",
    "codingCardinality": "Exactly one coding from the Grove lifecycle system and zero codings from the ISO lifecycle system; translations from unrelated systems remain open.",
-   "meaning": "The producer records that its source no longer exposes the record and identifies the exact previously emitted graph nodes. It neither asserts clinical error nor instructs a FHIR server to delete anything.",
-   "target": "Each Provenance.target is a typed logical Reference with exactly one complete Identifier, one Grove target-role extension, and at most one Grove native-record-identifier extension. Literal references and copied active clinical resources are prohibited.",
+   "meaning": "The producer records that its source no longer exposes the source record named by Provenance.entity, and the retraction addresses that whole record. It neither asserts clinical error nor instructs a FHIR server to delete anything.",
+   "entryKey": "record-retraction",
+   "target": "Each Provenance.target is a logical Reference with exactly one complete Identifier, one Grove target-role extension, and at most one Grove native-record-identifier extension. Literal references and copied active clinical resources are prohibited. The targets name what the producer emitted, or the source record as a whole, and are informative: they neither address nor bind an output. Every target except a source-record target states the Reference.type its role admits; a source-record target is the Provenance's only target, states no Reference.type, and repeats the exact source-record Identifier of the Provenance source entity. That Identifier names the source business record, such as the QuestionnaireResponse a questionnaire extraction converted, never a graph node.",
    "nativeRecordIdentifier": {
     "optionality": "optional",
     "extension": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-retraction-target-native-identifier",
@@ -923,7 +290,7 @@
     "system": "The adapter-owned absolute URI naming the exact native key space, scoped to the governed repository, account, or store exactly as a governed source identifier is on the addition path. An underspecified vendor-wide system is nonconformant.",
     "value": "The exact platform-native record identifier of the retracted source record in the adapter's own canonical form, so a consumer can delete the exact native records.",
     "disclosurePolicy": "governedSourceIdentifier",
-    "prohibitions": "It never addresses the target: the Grove source-output or device-snapshot identity remains the retraction address. It carries no Grove identifier-role coding, and omitting it remains conformant."
+    "prohibitions": "It addresses nothing: the retraction address is the Provenance's source-record entity, and the targets are informative. It carries no Grove identifier-role coding, and omitting it remains conformant."
    },
    "targetRoles": {
     "primary-output": {
@@ -953,30 +320,1337 @@
       "Specimen"
      ]
     },
-    "device-snapshot": {
-     "identifierRole": "device-snapshot",
-     "resourceTypes": [
-      "Device"
-     ]
+    "source-record": {
+     "identifierRole": "source-record",
+     "resourceTypes": []
     }
    },
-   "sink": "A receiver must resolve every target unambiguously under its indexed complete Identifier pair before applying its separately configured idempotent and atomic lifecycle policy."
+   "sink": "A receiver applies an accepted retraction to every output of every version of the source record its Provenance.entity names, whether the version is accepted before or after the retraction (lifecycle.active.versionSelection.retraction), through its separately configured idempotent and atomic lifecycle policy. It need not resolve the targets, and no target binds an output. A later retraction of the same source record repeats its record-retraction key and fullUrl and is a duplicate; the first accepted retraction wins. Devices are never retracted."
   }
  },
- "event": {
-  "semanticUnit": "Exactly one immutable source record revision or one retraction assertion. A transport may batch complete event Bundles without changing this unit.",
-  "bundleIdentifier": {
-   "system": "A deployment-owned absolute URI, stable for the producer instance and never reused for another key space.",
-   "recommendedSystemForm": "<deployment-root>/NamingSystem/grove-event-v0",
-   "valueForm": "e0:<lowercase-producer-instance-uuid>:<positive-monotonic-sequence>",
-   "soleEventBusinessIdentifier": true
+ "testVectors": {
+  "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "keyId": "test-key",
+  "epoch": "1",
+  "warning": "Public conformance key only. A production deployment must reject this key.",
+  "identitySystems": [
+   {
+    "identityKind": "source-record",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1"
+   },
+   {
+    "identityKind": "source-output",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-source-output-v0/test-key/1"
+   },
+   {
+    "identityKind": "writer-record",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-writer-record-v0/test-key/1"
+   },
+   {
+    "identityKind": "provider-record",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-provider-record-v0/test-key/1"
+   },
+   {
+    "identityKind": "provider-output",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-provider-output-v0/test-key/1"
+   },
+   {
+    "identityKind": "source-artifact",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-source-artifact-v0/test-key/1"
+   },
+   {
+    "identityKind": "provider-artifact",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-provider-artifact-v0/test-key/1"
+   },
+   {
+    "identityKind": "source-context",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-source-context-v0/test-key/1"
+   },
+   {
+    "identityKind": "recording-device",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-recording-device-v0/test-key/1"
+   },
+   {
+    "identityKind": "device-snapshot",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-device-snapshot-v0/test-key/1"
+   },
+   {
+    "identityKind": "context-snapshot",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-context-snapshot-v0/test-key/1"
+   },
+   {
+    "identityKind": "record-version",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1"
+   },
+   {
+    "identityKind": "record-retraction",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-record-retraction-v0/test-key/1"
+   }
+  ],
+  "measurementExamples": {
+   "effectiveInstant": "2026-08-19T10:30:00-07:00",
+   "effectivePeriodStart": "2026-08-19T00:00:00-07:00",
+   "effectivePeriodEnd": "2026-08-20T00:00:00-07:00",
+   "healthConnectLastModifiedTime": "2026-08-20T08:00:00Z",
+   "nativeRecordPrefix": "record-",
+   "healthKitNativeRecordNamespace": "a185964d-c06e-4e4f-bd8d-a5d0e6fd6e10",
+   "repositoryScope": {
+    "system": "https://study.example.org/fhir/NamingSystem/source-repository",
+    "value": "1f5c58aa-6ec6-4e79-a682-829a9debd3f5"
+   },
+   "providerScope": {
+    "system": "https://study.example.org/fhir/NamingSystem/provider-account",
+    "value": "acct-7f3a9c"
+   },
+   "globalProviderScope": {
+    "system": "https://study.example.org/fhir/NamingSystem/provider-key-space",
+    "value": "oura-document-id-global"
+   },
+   "coordinates": {
+    "canonicalInstant": "2026-08-19T17:30:00.000000000Z",
+    "canonicalPeriodStart": "2026-08-19T07:00:00.000000000Z",
+    "canonicalPeriodEnd": "2026-08-20T07:00:00.000000000Z",
+    "occurrence": "0",
+    "sleepStageToken": "STAGE_TYPE_LIGHT",
+    "exerciseSegmentToken": "EXERCISE_LAP"
+   }
   },
-  "times": {
-   "occurred": "The source activity or retraction-detection time, carried on Provenance.occurred[x].",
-   "recorded": "The time the Provenance assertion was recorded; mandatory Provenance.recorded.",
-   "assembled": "The time the immutable exchange graph was assembled; mandatory Bundle.timestamp."
-  },
-  "retry": "An exact retry reuses the Bundle identifier, all three times, entry keys, and payload. Any source revision or content change receives a new sequence.",
-  "transport": "Bundle.type is collection. Bundle.entry.request and Bundle.entry.response are prohibited; repository application and atomicity are separate sink behavior."
+  "identities": [
+   {
+    "id": "unicode-and-separator-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "health-connect",
+     "RestingHeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record|東京"
+    ],
+    "value": "v0:test-key:1:BDCkwCFA2Wg4-fHVRsy4L0JWYuvQknZkCTXL4Ct01IQ"
+   },
+   {
+    "id": "multi-output-sample",
+    "identityKind": "source-output",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record-heart-001",
+     "sample",
+     "2026-08-19T10:30:00.000000000Z|0"
+    ],
+    "value": "v0:test-key:1:MYPFjAMsSt0suOqpN29y_KjG__sagIpCbYKAfVKx6ck"
+   },
+   {
+    "id": "provider-account-complete-pair",
+    "identityKind": "provider-record",
+    "components": [
+     "withings",
+     "measure",
+     "https://accounts.example.org",
+     "patient|α",
+     "17348211"
+    ],
+    "value": "v0:test-key:1:qfmx1ajnVg_rNE8qiL_hIAWI8GtbVpRtf6T2RWREezM"
+   },
+   {
+    "id": "provider-output-domain-separated",
+    "identityKind": "provider-output",
+    "components": [
+     "withings",
+     "getmeas:9+10",
+     "https://accounts.example.org",
+     "patient|α",
+     "17348211",
+     "blood-pressure-panel",
+     "single"
+    ],
+    "value": "v0:test-key:1:mum-FTSsu6Kv_QBFNSjcFuznTp5C6D3QnrQ6iwm23Ec"
+   },
+   {
+    "id": "provider-artifact-domain-separated",
+    "identityKind": "provider-artifact",
+    "components": [
+     "google-health-api",
+     "heart-rate",
+     "https://accounts.example.org",
+     "patient|α",
+     "recording-001",
+     "provider-response-json",
+     "0"
+    ],
+    "value": "v0:test-key:1:pZ9qxa2SmaW5j_jpARGA_0D_lrv-QUeGmoQQK0vxcWw"
+   },
+   {
+    "id": "generic-source-artifact",
+    "identityKind": "source-artifact",
+    "components": [
+     "sensorkit",
+     "device-usage",
+     "https://store.example.org",
+     "default",
+     "record-001",
+     "native-recording-json",
+     "0"
+    ],
+    "value": "v0:test-key:1:e9W_vDWg09DM0KxSnTHL5y6Zy8GcvklUko-XBpstews"
+   },
+   {
+    "id": "writer-record-complete-application-pair",
+    "identityKind": "writer-record",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "https://applications.example.org",
+     "com.withings.wiscale2",
+     "logical-record-001"
+    ],
+    "value": "v0:test-key:1:t3yJ50PlC4YfvU2A4qhUgG17VfFJ_QhTgltKtosdl7w"
+   },
+   {
+    "id": "healthkit-medication-source-context",
+    "identityKind": "source-context",
+    "components": [
+     "healthkit",
+     "medication-health-concept",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "2f8a51c6-9d34-4e07-b2f1-63c8ad905e12"
+    ],
+    "value": "v0:test-key:1:YTeSyVMN8VDKaIp7rLq6h9HfDIypiKcwO-nFqCJA8Dk"
+   },
+   {
+    "id": "healthkit-workout-session-output",
+    "identityKind": "source-output",
+    "components": [
+     "healthkit",
+     "HKWorkoutTypeIdentifier",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "4b8d2f0e-6a3c-4e1d-9b57-2c8f1a6e3d90",
+     "workout",
+     "single"
+    ],
+    "value": "v0:test-key:1:_49gdJMoTog6kASPhKHgBSeIr9dUhTbq_khMeUuFPXw"
+   },
+   {
+    "id": "healthkit-workout-event-segment-output",
+    "identityKind": "source-output",
+    "components": [
+     "healthkit",
+     "HKWorkoutTypeIdentifier",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "4b8d2f0e-6a3c-4e1d-9b57-2c8f1a6e3d90",
+     "workout-segment",
+     "2026-08-21T00:00:00.000000000Z|2026-08-21T00:15:00.000000000Z|event|3|0"
+    ],
+    "value": "v0:test-key:1:zHe-FOPpE1CRep1A9TkcdTrzIEo5u2PJD3pC4D38KVw"
+   },
+   {
+    "id": "healthkit-workout-activity-segment-output",
+    "identityKind": "source-output",
+    "components": [
+     "healthkit",
+     "HKWorkoutTypeIdentifier",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "4b8d2f0e-6a3c-4e1d-9b57-2c8f1a6e3d90",
+     "workout-segment",
+     "2026-08-21T00:00:00.000000000Z|2026-08-21T00:45:00.000000000Z|activity|37|0"
+    ],
+    "value": "v0:test-key:1:1sIyU8eD2REPR1ZHAvIcvjEFtRqhm296jUHl-Ya2cIU"
+   },
+   {
+    "id": "recording-device-per-unit",
+    "identityKind": "recording-device",
+    "components": [
+     "healthkit",
+     "https://study.example.org/participants",
+     "participant-001",
+     "com.example.watch-app",
+     "watch-unit-token-001"
+    ],
+    "value": "v0:test-key:1:EGbYNz6iVTYGCXRIUR-1TVJeTAVmPhsQmT6UF-dC3q0"
+   },
+   {
+    "id": "normative-corpus-heart-rate-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record-heart-001"
+    ],
+    "value": "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY"
+   },
+   {
+    "id": "normative-corpus-heart-rate-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record-heart-001",
+     "sample",
+     "2026-08-20T15:30:00.251000000Z|0"
+    ],
+    "value": "v0:test-key:1:PPULnf0LKpASjIj8mU5TKafPKig_oqWND3_dHFShGd8"
+   },
+   {
+    "id": "normative-corpus-heart-rate-source-artifact",
+    "identityKind": "source-artifact",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record-heart-001",
+     "heart-rate-samples",
+     "0"
+    ],
+    "value": "v0:test-key:1:ZWmx94XtgArrE8XO6W6LQ7QYbkiWCIn-K1JVw8hxwrI"
+   },
+   {
+    "id": "healthkit-insulin-delivery-example-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "healthkit",
+     "HKQuantityTypeIdentifierInsulinDelivery",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "2151b0ca-54b4-52a0-84f5-3c1c1ee0dfb4"
+    ],
+    "value": "v0:test-key:1:7lzhOmmKmafAWGACCH0NQSIFrryjPDGysIFmrg1_s8o"
+   },
+   {
+    "id": "healthkit-insulin-delivery-example-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "healthkit",
+     "HKQuantityTypeIdentifierInsulinDelivery",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "2151b0ca-54b4-52a0-84f5-3c1c1ee0dfb4",
+     "insulin-delivery",
+     "single"
+    ],
+    "value": "v0:test-key:1:fHSbttO2vnRwctsGiMr8ecXvWQOj5SdMWrTa--ZPLI4"
+   },
+   {
+    "id": "healthkit-sync-identifier-observation-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "healthkit",
+     "HKQuantityTypeIdentifierBodyMass",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "310e9c93-c2da-50dc-824d-13bd3bf95e74"
+    ],
+    "value": "v0:test-key:1:P31ftVEbxztRigXCr_7aHWo4LdyC9r9ZuQhtlHsJfOk"
+   },
+   {
+    "id": "healthkit-sync-identifier-observation-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "healthkit",
+     "HKQuantityTypeIdentifierBodyMass",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "310e9c93-c2da-50dc-824d-13bd3bf95e74",
+     "body-weight",
+     "single"
+    ],
+    "value": "v0:test-key:1:EpwVZed4aAIaruXCfAGrbFHQdRBXkwdke63X7mGRUSQ"
+   },
+   {
+    "id": "healthkit-sync-identifier-observation-writer-record",
+    "identityKind": "writer-record",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "https://grovealliance.org/fhir/healthkit/NamingSystem/apple-bundle-id",
+     "com.example.scale",
+     "scale-reading-0042"
+    ],
+    "value": "v0:test-key:1:yXf2mQVVCw6x5H05itpMpbHbi2ix8AHs18tpR9Z6mhs"
+   },
+   {
+    "id": "healthkit-sync-identifier-document-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "healthkit",
+     "HKDataTypeIdentifierHeartbeatSeries",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "f1563e62-82ae-55be-a073-0e80d97531df"
+    ],
+    "value": "v0:test-key:1:iLwPuf71UnHiF1dLITgany8JsaJs7LD3oSynY2gnowA"
+   },
+   {
+    "id": "healthkit-sync-identifier-document-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "healthkit",
+     "HKDataTypeIdentifierHeartbeatSeries",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "f1563e62-82ae-55be-a073-0e80d97531df",
+     "native-recording",
+     "single"
+    ],
+    "value": "v0:test-key:1:as2R2gyk_aozWfm1-QpA2rUISYtKE_eTnRCHIVTeJLM"
+   },
+   {
+    "id": "healthkit-sync-identifier-document-source-artifact",
+    "identityKind": "source-artifact",
+    "components": [
+     "healthkit",
+     "HKDataTypeIdentifierHeartbeatSeries",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "f1563e62-82ae-55be-a073-0e80d97531df",
+     "beat-interval-series",
+     "0"
+    ],
+    "value": "v0:test-key:1:tmmTrOs_O1Qfzj2oLTSmF5FP0rJGRGVUoBSNy4JHj9A"
+   },
+   {
+    "id": "healthkit-sync-identifier-document-writer-record",
+    "identityKind": "writer-record",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "https://grovealliance.org/fhir/healthkit/NamingSystem/apple-bundle-id",
+     "com.example.heartstudy",
+     "series-2026-08-19T10:00"
+    ],
+    "value": "v0:test-key:1:7tQQdJFxmb3lzdoPDPuofR4xX6Lb9wnykT0ovoW7ldI"
+   },
+   {
+    "id": "healthkit-clinical-attachment-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "healthkit",
+     "HKClinicalTypeIdentifierClinicalNoteRecord",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "5d1f3c2a-8b4e-4f6a-9c7d-2e0b1a3c4d5e"
+    ],
+    "value": "v0:test-key:1:WCHLQJl3_yvxX9eGPFbc8juRED05Tt7F6dB3Ilwzr88"
+   },
+   {
+    "id": "healthkit-clinical-attachment-clinical-document-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "healthkit",
+     "HKClinicalTypeIdentifierClinicalNoteRecord",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "5d1f3c2a-8b4e-4f6a-9c7d-2e0b1a3c4d5e",
+     "clinical-record",
+     "single"
+    ],
+    "value": "v0:test-key:1:rvSyW-erZnLWI7PuzkPypjigbUOS6yOct2uqPkKWSD0"
+   },
+   {
+    "id": "healthkit-clinical-attachment-clinical-document-source-artifact",
+    "identityKind": "source-artifact",
+    "components": [
+     "healthkit",
+     "HKClinicalTypeIdentifierClinicalNoteRecord",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "5d1f3c2a-8b4e-4f6a-9c7d-2e0b1a3c4d5e",
+     "provider-issued-fhir-json",
+     "0"
+    ],
+    "value": "v0:test-key:1:9VSbbdK8b_UF2evMSO2KauXmMkOMhKVFNaZOlioBYg4"
+   },
+   {
+    "id": "healthkit-clinical-attachment-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "healthkit",
+     "HKClinicalTypeIdentifierClinicalNoteRecord",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "5d1f3c2a-8b4e-4f6a-9c7d-2e0b1a3c4d5e",
+     "clinical-record-attachment",
+     "0b7c9e2d-4a1f-4c3b-8e5d-6f7a8b9c0d1e"
+    ],
+    "value": "v0:test-key:1:7r8vh7Vju_J5yydSrq1l1QVtsBTdP8t15bUqHsPts_A"
+   },
+   {
+    "id": "healthkit-clinical-attachment-source-artifact",
+    "identityKind": "source-artifact",
+    "components": [
+     "healthkit",
+     "HKClinicalTypeIdentifierClinicalNoteRecord",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "5d1f3c2a-8b4e-4f6a-9c7d-2e0b1a3c4d5e",
+     "source-file",
+     "0"
+    ],
+    "value": "v0:test-key:1:j2LQarBZO53vb9832PjKG4ij6sCXlBbZqWWQwdNvVpw"
+   },
+   {
+    "id": "clinical-records-note-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "portal-importer",
+     "DocumentReference",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "patient-portal",
+     "provider-note-7"
+    ],
+    "value": "v0:test-key:1:_hcEGJV15Q_pOgnQva_qLn7onjsqM3_YBbCpOE52eaE"
+   },
+   {
+    "id": "clinical-records-note-document-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "portal-importer",
+     "DocumentReference",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "patient-portal",
+     "provider-note-7",
+     "clinical-record",
+     "single"
+    ],
+    "value": "v0:test-key:1:pKADUrrKywzVTkUyBjqXFclrM4YWez6lSFCQMZqYRHM"
+   },
+   {
+    "id": "clinical-records-note-document-source-artifact",
+    "identityKind": "source-artifact",
+    "components": [
+     "portal-importer",
+     "DocumentReference",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "patient-portal",
+     "provider-note-7",
+     "provider-issued-fhir-json",
+     "0"
+    ],
+    "value": "v0:test-key:1:fT0CaSwLECwfII6cX_LgG2FA8gGU9X2BNRFkw3ZFh9k"
+   },
+   {
+    "id": "clinical-records-note-attachment-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "portal-importer",
+     "DocumentReference",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "patient-portal",
+     "provider-note-7",
+     "clinical-record-attachment",
+     "visit-note-pdf"
+    ],
+    "value": "v0:test-key:1:UKNWwUuarzRHBX-I70n__ghFxUwE8fKIEHOAPFTTOVU"
+   },
+   {
+    "id": "clinical-records-note-attachment-source-artifact",
+    "identityKind": "source-artifact",
+    "components": [
+     "portal-importer",
+     "DocumentReference",
+     "https://study.example.org/fhir/NamingSystem/source-repository",
+     "patient-portal",
+     "provider-note-7",
+     "source-file",
+     "0"
+    ],
+    "value": "v0:test-key:1:747212hmvziVtxAX5r1M_rx-mHwpfkU_TUtStpsau4U"
+   },
+   {
+    "id": "questionnaire-extraction-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "questionnaire",
+     "QuestionnaireResponse",
+     "https://study.example.org/fhir/NamingSystem/questionnaire-response",
+     "default",
+     "home-vitals-2026-08-28"
+    ],
+    "value": "v0:test-key:1:7_7dmqTFxPH01QGTycmp8nIPty7WwphH2X0ZaV-p3wk"
+   },
+   {
+    "id": "questionnaire-extraction-body-weight-output",
+    "identityKind": "source-output",
+    "components": [
+     "questionnaire",
+     "QuestionnaireResponse",
+     "https://study.example.org/fhir/NamingSystem/questionnaire-response",
+     "default",
+     "home-vitals-2026-08-28",
+     "body-weight",
+     "single"
+    ],
+    "value": "v0:test-key:1:oY5ARo6F_wNj5wVdtFqORMdUwZ__B9kQ6GW1RSaEz10"
+   },
+   {
+    "id": "questionnaire-extraction-blood-pressure-output",
+    "identityKind": "source-output",
+    "components": [
+     "questionnaire",
+     "QuestionnaireResponse",
+     "https://study.example.org/fhir/NamingSystem/questionnaire-response",
+     "default",
+     "home-vitals-2026-08-28",
+     "blood-pressure",
+     "single"
+    ],
+    "value": "v0:test-key:1:ljzpyfYa15oOpj_A37-cd-_8JXqQwwfomR9iT0gct6g"
+   },
+   {
+    "id": "receiver-secondary-output",
+    "identityKind": "source-output",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record-heart-001",
+     "sample",
+     "2026-08-20T15:30:01.251000000Z|0"
+    ],
+    "value": "v0:test-key:1:BYrV6N3A1WrjO1saOCgLww1gdAQqFQ5jLoFoTKwec9c"
+   },
+   {
+    "id": "receiver-changed-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "another-record"
+    ],
+    "value": "v0:test-key:1:WssrtI7oYzcgG0mFxlitvSznCx4esKSDEbK-bOUQpTk"
+   },
+   {
+    "id": "receiver-other-writer",
+    "identityKind": "writer-record",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "https://study.example.org/apps",
+     "another-writer",
+     "heart-rate-1"
+    ],
+    "value": "v0:test-key:1:BFpff8qHdBDm3tYIRMg68xE7_9kMSA765y6q8oQX3ZM"
+   },
+   {
+    "id": "receiver-writer",
+    "identityKind": "writer-record",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "https://study.example.org/apps",
+     "fixture-writer",
+     "heart-rate-1"
+    ],
+    "value": "v0:test-key:1:MuzeFm07qaquRaZFTBMn6ZerEu5wAVEbZUzxrKBehao"
+   },
+   {
+    "id": "receiver-target-record",
+    "identityKind": "source-record",
+    "components": [
+     "questionnaire",
+     "heart-rate",
+     "https://study.example.org/repositories",
+     "fixture",
+     "record-2"
+    ],
+    "value": "v0:test-key:1:TE47APXmta6xbmGufkf8LBv8q3aPR4NDn9bltP7vEn4"
+   },
+   {
+    "id": "receiver-target-output",
+    "identityKind": "source-output",
+    "components": [
+     "questionnaire",
+     "heart-rate",
+     "https://study.example.org/repositories",
+     "fixture",
+     "record-2",
+     "primary",
+     "0"
+    ],
+    "value": "v0:test-key:1:M6afafiHPF1Pqyg4OZ5IN0R_8s97oM3WWy904IjTwy8"
+   },
+   {
+    "id": "device-snapshot-application-content",
+    "identityKind": "device-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "application",
+     "4pqk-W06e5OEkG9iG862Vgry02ywK4iomj_6BqrTZG4"
+    ],
+    "value": "v0:test-key:1:OKD7MHwL4JGF9Y-_i_qJGKK36zobAOlJrBNAAakQcro"
+   },
+   {
+    "id": "context-snapshot-patient-content",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "patient",
+     "UTUjY3oNbfaI_fz_ZVsTLr48Sc1SP2v430H9rwT6jPg"
+    ],
+    "value": "v0:test-key:1:3ZTiYqzi8xk9ZhSE3U_roFsDtUYoNTQ_CbWEDvOZwLQ"
+   },
+   {
+    "id": "record-version-heart-rate-72",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "zQn6qLSfmufltslE_5oFb25RNjY1-XN5s547r43EumY"
+    ],
+    "value": "v0:test-key:1:xjbzwZqYyBE1boHxzOoS09iLXEMrvo0o8dpxtlwPQhE"
+   },
+   {
+    "id": "record-version-heart-rate-72-0",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "1VvPJMtUBZEzD8DX5WFNjMr8pMVyKERNzlUyAKQLpuk"
+    ],
+    "value": "v0:test-key:1:z2SXdSGr63iLne5oavwMibQClshhTEABve_JEZLljCo"
+   },
+   {
+    "id": "record-retraction-heart-rate",
+    "identityKind": "record-retraction",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY"
+    ],
+    "value": "v0:test-key:1:0JJ96w-JxTpK7Bb-910L_61f3KJdI8Cr4eSGTpJ7L7o"
+   },
+   {
+    "id": "receiver-lifecycle-multi-v3-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "qLuPgG-qb3Djg6CxJEurlNNk7M2haatvWuCQVn6ZAVM"
+    ],
+    "value": "v0:test-key:1:-0FOFDNefG_F1Kijariy5UrCFGYN10hKiIu4RyF_VWA"
+   },
+   {
+    "id": "receiver-lifecycle-other-writer-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "NBpFl1FvTAFIMI86cCgE1dtZGzkU_EGBlO1aa6kmUwY"
+    ],
+    "value": "v0:test-key:1:52Q6md0UZ0wG5BDeLVhz-LdbDVfqBARUXBvV0fFj_8Y"
+   },
+   {
+    "id": "receiver-lifecycle-lexeme-retry-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "bKUy3TUh47p2U1gNSAVMyfEhr460TjgIiOHpPJsH7t4"
+    ],
+    "value": "v0:test-key:1:57rOqeDd5AVmNxQma4fZXGMnlb8zrZrHSCQKb0TMe9M"
+   },
+   {
+    "id": "receiver-lifecycle-reconverted-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "mzpjr4IQzHNquIMetMCVLA2eZFAyoQ0MwFm2zlqkdSU"
+    ],
+    "value": "v0:test-key:1:62Xc65RPZmki7UB7iYw2CT4BMvNH9Gt8WUXsSwkl2P8"
+   },
+   {
+    "id": "study-attribution-context-two-studies-plan-definition-context-snapshot-5",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "plan-definition",
+     "H-rJPtVSpcVtww7svw_27iaQuBmbSU2HOXXHNXsL-20"
+    ],
+    "value": "v0:test-key:1:98e-x5T3aYtFZosSXLNLfnWuHAJoVqSzon8Nd0PTfMg"
+   },
+   {
+    "id": "mobile-exchange-retraction-bundle-record-retraction-1",
+    "identityKind": "record-retraction",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:Ce4AD2kT5yierXkx5QJNFu7d8qqaSSQOCKGFeYpu2M0"
+    ],
+    "value": "v0:test-key:1:B21Bfil3Angm31WXctopw5mzf3r2zaP3cR4dfxh-gbg"
+   },
+   {
+    "id": "study-attribution-policy-negative-subject-mismatch-research-subject-context-snapshot-7",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "research-subject",
+     "ckHBUXqFhTy5vB066RST-fnUFwwpU77EUJPs8tx18VE"
+    ],
+    "value": "v0:test-key:1:CGiGWkfY-tTd-izT5-yHSTcqvPjMY9N3QrlPQUTTec8"
+   },
+   {
+    "id": "mobile-exchange-second-heart-rate-source-record",
+    "identityKind": "source-record",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record-heart-002"
+    ],
+    "value": "v0:test-key:1:Ce4AD2kT5yierXkx5QJNFu7d8qqaSSQOCKGFeYpu2M0"
+   },
+   {
+    "id": "receiver-lifecycle-equal-version-later-recorded-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "744fvjlVTE85v-DOhtmIoKT4PvjiuBPn4qzuCmuMh-Y"
+    ],
+    "value": "v0:test-key:1:FFtAoENlRmglBM3sGXPCP3C-SiYzk5KqUROAxK7sjDM"
+   },
+   {
+    "id": "mobile-exchange-exchange-bundle-application-device-snapshot-1",
+    "identityKind": "device-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "application",
+     "wAZ92PxGmx1A9BciamqWIUn685NqcdVl1IFrw1ULGtY"
+    ],
+    "value": "v0:test-key:1:Gm8_MD0ZNlH6vNBsj8s11GgVDJGHMUROX1amyK00jFs"
+   },
+   {
+    "id": "receiver-lifecycle-missing-order-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "AZ1-Ll5twnuDmHIw12OmEXjnHpu3ceSNT7oeVWU-BCA"
+    ],
+    "value": "v0:test-key:1:I7oI-P0smVTBW-1WvmgeT2UR9I2UDPNuHasdnxNOR3U"
+   },
+   {
+    "id": "receiver-lifecycle-original-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "KuOyMG30Y7RYgC5U_Sz404F0ejAoM-3_yvVLpC5vOtM"
+    ],
+    "value": "v0:test-key:1:I8TcW3NvmUyaAVzIhPiY7oo0EA5uOn979Nhuixy0STo"
+   },
+   {
+    "id": "study-attribution-context-two-studies-research-study-context-snapshot-9",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "research-study",
+     "bMthbG773a592xhddmuPH1jw6ByKSOnAlddVg9diiwY"
+    ],
+    "value": "v0:test-key:1:Jvrz0c_Aj1XeiPB2n-4VmwZsycKREFrN1ml9BruhLMc"
+   },
+   {
+    "id": "receiver-lifecycle-multi-v1-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "Y_1wxNjQ9jHtgFZbJqi-AEnAeIoEvxPw8GyIgEmscX0"
+    ],
+    "value": "v0:test-key:1:NQSJUQLiSfB8UFUm-DN4F3yJKBQJk01Hnjr1ZuMCDGc"
+   },
+   {
+    "id": "receiver-lifecycle-equal-version-reconversion-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "pS0YIbjWtIZez1pZGdvMS5PqhnBl2K3ZNbmP7XcPUf8"
+    ],
+    "value": "v0:test-key:1:NeQ-uDYACuiF9yijNydPYDDtkK6QJiTytLzmR2Lliw4"
+   },
+   {
+    "id": "mobile-exchange-second-heart-rate-source-output",
+    "identityKind": "source-output",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record-heart-002",
+     "sample",
+     "2026-08-20T15:31:00.251000000Z|0"
+    ],
+    "value": "v0:test-key:1:P5ckwkm_jpCABzYEwupDLVKFyQiGyaWE-y8eRTMFj2A"
+   },
+   {
+    "id": "receiver-lifecycle-unordered-a-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "kntrWeMBeWiu2_fCLLe23RzR48CVFXwMMa924k0q9Sc"
+    ],
+    "value": "v0:test-key:1:PaxxOvAs91EJRAKUFZMqjzU4GlgXld9rdRf_xswYpWw"
+   },
+   {
+    "id": "receiver-lifecycle-mixed-admission-record-version-6",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:TE47APXmta6xbmGufkf8LBv8q3aPR4NDn9bltP7vEn4",
+     "Pmn2QyxL5l7Eb_If-eXylkDcOIpcnAsm5kmqExhddJs"
+    ],
+    "value": "v0:test-key:1:TQHdUGNfFyyNL6tbhoyEdOGuFaXmRWlGX71Rz1hMJno"
+   },
+   {
+    "id": "study-attribution-context-two-studies-research-subject-context-snapshot-7",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "research-subject",
+     "NHAHUZJuGqJa1gPFMW7zbJYKsRnhUe9mSLGMWa4GCgI"
+    ],
+    "value": "v0:test-key:1:TU_T_l_ZEBRpx8JBioX4xPay0exzggKbZK1Am_-VIgQ"
+   },
+   {
+    "id": "receiver-lifecycle-changed-source-record-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:WssrtI7oYzcgG0mFxlitvSznCx4esKSDEbK-bOUQpTk",
+     "MzWAtV5KZyJ8J1KPeA2adcE5BZRimVzPm1QIGt9sKW4"
+    ],
+    "value": "v0:test-key:1:VSrL_eGaokv2Z16RAt1_kaSSYjvHh3Ks8EYCNsEUTTw"
+   },
+   {
+    "id": "mobile-exchange-exchange-bundle-questionnaire-response-context-snapshot-4",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "questionnaire-response",
+     "X2Id9QqNzGPNZMoa3r-2eXbeDEp8_FNic6YtLQghl-g"
+    ],
+    "value": "v0:test-key:1:_rNxPQWm7HC8lN4rxNvNcQDkKO0Ew1LhBZ9jO8jJduM"
+   },
+   {
+    "id": "mobile-exchange-exchange-bundle-record-version-6",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:Ce4AD2kT5yierXkx5QJNFu7d8qqaSSQOCKGFeYpu2M0",
+     "k_a3SM53Lfq9R6jgYDhN8EcuIp118I4xyADWn9Da32Q"
+    ],
+    "value": "v0:test-key:1:a_uGh_911xHmIsPSEu0p147dT2I3rtr1uWWiKrKudsY"
+   },
+   {
+    "id": "study-attribution-policy-negative-subject-mismatch-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "xpke1ZbN6GtUhlvQw-liTCkamThH5hpn7JpecKRitFk"
+    ],
+    "value": "v0:test-key:1:bPyV3lwtPox84i-1jtri_UyMis2PtZvmo0mmq9XQrn0"
+   },
+   {
+    "id": "mobile-exchange-exchange-bundle-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "JH6LXyyA4k6l-QgmWSzIfJwJ-DBpo4RbUFW2qUHuVKg"
+    ],
+    "value": "v0:test-key:1:cd-Pae2AS1sITLmwdpC9D0uOuEfWCn58_X4d6EA8qtY"
+   },
+   {
+    "id": "study-attribution-context-two-studies-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "0EZV-zNTRRH--o35_kB9Qu04K3nwAGbz9eHB6t89KEI"
+    ],
+    "value": "v0:test-key:1:chouEwId0FQ039PjSGtiQ7t0vFrAhI7ME1uUfyPfq6k"
+   },
+   {
+    "id": "receiver-lifecycle-corrected-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "xZLNI23x_jYBVkOeyDOLfDJ8EmBpxRUS2xkEyyvGoY8"
+    ],
+    "value": "v0:test-key:1:coyKAaPUs9QdAHkecsNE5g5dUzACb3FAv_vLQDiyf8w"
+   },
+   {
+    "id": "study-attribution-context-two-studies-research-study-context-snapshot-6",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "research-study",
+     "IRN-Krfjb3tko63z9Ef8JvK1lSU6iSRf-PwfmUPcqqY"
+    ],
+    "value": "v0:test-key:1:jdGcoytaICam-J_tUFjSkKomwIRDN8Om7xCmRZKNj88"
+   },
+   {
+    "id": "study-attribution-context-two-studies-plan-definition-context-snapshot-8",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "plan-definition",
+     "11KoTQkrOCkuylJJRiDZpP_zM83zvRLdr18YL3-w3hU"
+    ],
+    "value": "v0:test-key:1:qeuoZyehsUiU7Amgxpv3QGWK6PED9rXxFIAVsvvmENg"
+   },
+   {
+    "id": "receiver-lifecycle-unordered-b-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "gOpSgrZM-UHxCMdilzByhbRB8Ir6vPGBIDoj8C6hBDk"
+    ],
+    "value": "v0:test-key:1:rN1qE7AnoFKaJhnAPooL9VFq1Uh1DGDxT3GzG6eJF44"
+   },
+   {
+    "id": "receiver-lifecycle-multi-v2-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "2CEqHmkIwHuLwArerxZdW5DdW3b9z8ZFtr-6fgR6GkY"
+    ],
+    "value": "v0:test-key:1:tTobsrtpfc56ceW0b3bMJe-3KAOSYLnENUzDpgykFec"
+   },
+   {
+    "id": "receiver-lifecycle-pending-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "vAanUPEOfJhjYfI7QQwSWqFR6LWnNzp_VQy1dK2Pwm0"
+    ],
+    "value": "v0:test-key:1:wowwu5_jxYykm0KTPrF1NVtu0asK9xWjoapLoGOXzyw"
+   },
+   {
+    "id": "study-attribution-context-two-studies-research-subject-context-snapshot-10",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "research-subject",
+     "qpgCUzPEntZkLnWcR3s_P-jg80E_FUiZsgT1g2hyxw8"
+    ],
+    "value": "v0:test-key:1:wztISDWD-1YX1KDcqawFlN2-3IzUtAdy0Hjh3_w8TaM"
+   },
+   {
+    "id": "receiver-lifecycle-equal-version-equal-recorded-record-version-3",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "1W1vTIW6x7BzWHmNt5_UdhvVvQZkjkzN6xPYOtdvGVs"
+    ],
+    "value": "v0:test-key:1:xXRvK4HIFPEXVYyBgM90FNbIPDZfsMNsoBkjQosbp8o"
+   },
+   {
+    "id": "questionnaire-extraction-host-snapshot",
+    "identityKind": "device-snapshot",
+    "components": [
+     "https://example.org/research/participant-id",
+     "participant-001",
+     "host",
+     "KO2_OD0upXDBqxHQkB_z9wUQbBQla-3q0BW6ZCVXdvU"
+    ],
+    "value": "v0:test-key:1:BJ68B1Ln-JzOKPDWOevEmnjQNsX0BheIosEdSGgRV1A"
+   },
+   {
+    "id": "questionnaire-extraction-application-snapshot",
+    "identityKind": "device-snapshot",
+    "components": [
+     "https://example.org/research/participant-id",
+     "participant-001",
+     "application",
+     "LEXpeoVjEJDN7-MtE7yu81zeJoxB5dk2RWvsbqGc00w"
+    ],
+    "value": "v0:test-key:1:XoZPVj1lObWj4ma3jFPQvjayZF1v4Piu9mnFu-xwx_0"
+   },
+   {
+    "id": "questionnaire-extraction-patient-snapshot",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://example.org/research/participant-id",
+     "participant-001",
+     "patient",
+     "88YRN0-d7QiE-PB_z80P3wrWVCmcoDzpeeVc-C1h67E"
+    ],
+    "value": "v0:test-key:1:0Bqdjt59Tx6RlSNPK625TzKjLgrZiw6OHtnobZsfskk"
+   },
+   {
+    "id": "questionnaire-extraction-response-snapshot",
+    "identityKind": "context-snapshot",
+    "components": [
+     "https://example.org/research/participant-id",
+     "participant-001",
+     "questionnaire-response",
+     "sDCh6lMK3xXUrEkc7Txh3eg_xnh2xH3QIPIwaPxyQR4"
+    ],
+    "value": "v0:test-key:1:BXff0qNdY83xY-WIg0kHzLJ_3MboJZaeAYgT2dT42NM"
+   },
+   {
+    "id": "questionnaire-extraction-bundle-application-snapshot",
+    "identityKind": "device-snapshot",
+    "components": [
+     "https://example.org/research/participant-id",
+     "participant-001",
+     "application",
+     "fW5oESnyMKwYu_AtB-FkvKLkKAM7mbdsv0SMHZiBS7s"
+    ],
+    "value": "v0:test-key:1:fZBQIWIeM0SUmHvsH68yGnBNNNz_jdJ9SFkWOMGuxKw"
+   },
+   {
+    "id": "questionnaire-extraction-record-version",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:7_7dmqTFxPH01QGTycmp8nIPty7WwphH2X0ZaV-p3wk",
+     "BgGNABgGMzdTjWFZtKoy0vJ6N5pei9cQrTT-ACI4mJM"
+    ],
+    "value": "v0:test-key:1:SBC9ck9A_MovtkONz3xdtKc6ILw42s47rM_J8nsXvPA"
+   }
+  ],
+  "invalidIdentities": [
+   {
+    "id": "empty-typed-component",
+    "identityKind": "source-record",
+    "components": [
+     "health-connect",
+     "RestingHeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "",
+     "record-001"
+    ],
+    "expectedError": "empty-component"
+   },
+   {
+    "id": "provider-components-under-generic-record-kind",
+    "identityKind": "source-record",
+    "components": [
+     "oura",
+     "daily_activity",
+     "https://accounts.example.org",
+     "patient-001",
+     "activity-001"
+    ],
+    "expectedError": "provider-kind-required"
+   },
+   {
+    "id": "provider-components-under-generic-output-kind",
+    "identityKind": "source-output",
+    "components": [
+     "withings",
+     "getmeas:9+10",
+     "https://accounts.example.org",
+     "patient-001",
+     "17348211",
+     "blood-pressure-panel",
+     "single"
+    ],
+    "expectedError": "provider-kind-required"
+   },
+   {
+    "id": "provider-components-under-generic-artifact-kind",
+    "identityKind": "source-artifact",
+    "components": [
+     "google-health-api",
+     "heart-rate",
+     "https://accounts.example.org",
+     "patient-001",
+     "recording-001",
+     "provider-response-json",
+     "0"
+    ],
+    "expectedError": "provider-kind-required"
+   },
+   {
+    "id": "negative-part-index",
+    "identityKind": "source-artifact",
+    "components": [
+     "health-connect",
+     "HeartRateRecord",
+     "urn:uuid:1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
+     "default",
+     "record-heart-001",
+     "heart-rate-samples",
+     "-1"
+    ],
+    "expectedError": "non-canonical-part-index"
+   },
+   {
+    "id": "leading-zero-part-index",
+    "identityKind": "provider-artifact",
+    "components": [
+     "google-health-api",
+     "heart-rate",
+     "https://accounts.example.org",
+     "patient|α",
+     "recording-001",
+     "provider-response-json",
+     "01"
+    ],
+    "expectedError": "non-canonical-part-index"
+   },
+   {
+    "id": "padded-record-content-digest",
+    "identityKind": "record-version",
+    "components": [
+     "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+     "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY",
+     "zQn6qLSfmufltslE_5oFb25RNjY1-XN5s547r43EumY="
+    ],
+    "expectedError": "non-canonical-digest"
+   },
+   {
+    "id": "truncated-content-digest",
+    "identityKind": "device-snapshot",
+    "components": [
+     "https://study.example.org/fhir/identifiers/participant",
+     "participant-001",
+     "application",
+     "4pqk-W06e5OEkG9iG862Vgry02ywK4iomj_6BqrTZG"
+    ],
+    "expectedError": "non-canonical-digest"
+   }
+  ],
+  "fullUrls": [
+   {
+    "id": "unicode-value-and-escaped-system",
+    "system": "https://xn--fsq.example/%E8%AD%98%E5%88%A5%E5%AD%90",
+    "value": "café|東京",
+    "fullUrl": "urn:uuid:d35e4203-71f6-595c-bd1b-306b8414974e"
+   },
+   {
+    "id": "record-version-heart-rate-72",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+    "value": "v0:test-key:1:xjbzwZqYyBE1boHxzOoS09iLXEMrvo0o8dpxtlwPQhE",
+    "fullUrl": "urn:uuid:af53df9f-24e4-5773-9301-a3887fdf2f57"
+   },
+   {
+    "id": "record-version-heart-rate-72-0",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+    "value": "v0:test-key:1:z2SXdSGr63iLne5oavwMibQClshhTEABve_JEZLljCo",
+    "fullUrl": "urn:uuid:b0624977-9c3f-574d-82ae-112f578bae1a"
+   },
+   {
+    "id": "record-retraction-heart-rate",
+    "system": "https://study.example.org/fhir/NamingSystem/grove-record-retraction-v0/test-key/1",
+    "value": "v0:test-key:1:0JJ96w-JxTpK7Bb-910L_61f3KJdI8Cr4eSGTpJ7L7o",
+    "fullUrl": "urn:uuid:03e766bb-9cc6-51b2-b67e-e8902e01513f"
+   }
+  ],
+  "canonicalJson": [
+   {
+    "id": "numbers",
+    "input": "{\"v\" : [72.0, 72, -0, 1E-7, 1e2, 0.10]}",
+    "canonical": "{\"v\":[72.0,72,-0,1E-7,1e2,0.10]}",
+    "sha256": "42051e54d78d891b33e023b66429044312e8c99b8430af3ca1b6b4f7be34d82c"
+   },
+   {
+    "id": "members-and-escapes",
+    "input": "{\"b\":\"é\\/\",\"c\":\"ｚ😀\",\"a\":\"q\\\"\\\\\\u0001\\t\",\"A\":2}",
+    "canonical": "{\"A\":2,\"a\":\"q\\\"\\\\\\u0001\\t\",\"b\":\"é/\",\"c\":\"ｚ😀\"}",
+    "sha256": "79e56476cbdc80332cc8dc46c5d24578aec04aad5ffc94427e7d8a5346c45e94"
+   }
+  ],
+  "invalidCanonicalJson": [
+   {
+    "id": "duplicate-member-equal-values",
+    "inputHex": "7b2261223a312c2261223a317d",
+    "expectedError": "duplicate-member"
+   },
+   {
+    "id": "non-ascii-member-name-raw",
+    "inputHex": "7b22c3a9223a317d",
+    "expectedError": "non-ascii-member-name"
+   },
+   {
+    "id": "non-ascii-member-name-escaped",
+    "inputHex": "7b225c7530306539223a317d",
+    "expectedError": "non-ascii-member-name"
+   },
+   {
+    "id": "unpaired-surrogate-escape",
+    "inputHex": "7b2261223a225c7564383030227d",
+    "expectedError": "unpaired-surrogate"
+   },
+   {
+    "id": "byte-order-mark",
+    "inputHex": "efbbbf7b7d",
+    "expectedError": "byte-order-mark"
+   },
+   {
+    "id": "invalid-utf8",
+    "inputHex": "7b2261223a22ff227d",
+    "expectedError": "invalid-utf8"
+   }
+  ],
+  "recordContents": [
+   {
+    "id": "heart-rate-72",
+    "provenance": "{\"resourceType\":\"Provenance\",\"id\":\"not-in-the-digest\",\"meta\":{\"profile\":[\"https://grovealliance.org/fhir/mobile/StructureDefinition/grove-mobile-conversion-provenance\"]},\"extension\":[{\"url\":\"https://grovealliance.org/fhir/mobile/StructureDefinition/grove-record-version\",\"valueIdentifier\":{\"system\":\"https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1\",\"type\":{\"coding\":[{\"code\":\"record-version\",\"system\":\"https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role\"}]},\"value\":\"v0:test-key:1:xjbzwZqYyBE1boHxzOoS09iLXEMrvo0o8dpxtlwPQhE\"}}],\"activity\":{\"coding\":[{\"code\":\"transform\",\"system\":\"http://terminology.hl7.org/CodeSystem/iso-21089-lifecycle\"}]},\"agent\":[{\"type\":{\"coding\":[{\"code\":\"assembler\",\"system\":\"http://terminology.hl7.org/CodeSystem/provenance-participant-type\"}]},\"who\":{\"reference\":\"urn:uuid:aef62dba-db7e-5a99-a854-3b5ec312312f\"}}],\"entity\":[{\"role\":\"source\",\"what\":{\"identifier\":{\"system\":\"https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1\",\"type\":{\"coding\":[{\"code\":\"source-record\",\"system\":\"https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role\"}]},\"value\":\"v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY\"}}}],\"occurredDateTime\":\"2026-08-20T10:30:02-07:00\",\"recorded\":\"2026-08-20T17:30:02Z\",\"target\":[{\"reference\":\"urn:uuid:a9b76bbc-f523-5ef4-9919-813ec70553e5\"}]}",
+    "outputs": [
+     "{\"code\":{\"coding\":[{\"code\":\"8867-4\",\"system\":\"http://loinc.org\"}]},\"effectiveDateTime\":\"2026-08-20T08:30:00.251-07:00\",\"identifier\":[{\"system\":\"https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1\",\"type\":{\"coding\":[{\"code\":\"source-record\",\"system\":\"https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role\"}]},\"value\":\"v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY\"},{\"system\":\"https://study.example.org/fhir/NamingSystem/grove-source-output-v0/test-key/1\",\"type\":{\"coding\":[{\"code\":\"source-output\",\"system\":\"https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role\"}]},\"value\":\"v0:test-key:1:PPULnf0LKpASjIj8mU5TKafPKig_oqWND3_dHFShGd8\"}],\"meta\":{\"profile\":[\"https://grovealliance.org/fhir/mobile/StructureDefinition/grove-mobile-heart-rate\"]},\"resourceType\":\"Observation\",\"status\":\"final\",\"subject\":{\"identifier\":{\"system\":\"https://study.example.org/fhir/identifiers/participant\",\"value\":\"participant-001\"},\"type\":\"Patient\"},\"valueQuantity\":{\"code\":\"/min\",\"system\":\"http://unitsofmeasure.org\",\"unit\":\"beats/minute\",\"value\":72}}"
+    ],
+    "recordContentDigest": "zQn6qLSfmufltslE_5oFb25RNjY1-XN5s547r43EumY"
+   },
+   {
+    "id": "heart-rate-72-0",
+    "provenance": "{\"resourceType\":\"Provenance\",\"id\":\"not-in-the-digest\",\"meta\":{\"profile\":[\"https://grovealliance.org/fhir/mobile/StructureDefinition/grove-mobile-conversion-provenance\"]},\"extension\":[{\"url\":\"https://grovealliance.org/fhir/mobile/StructureDefinition/grove-record-version\",\"valueIdentifier\":{\"system\":\"https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1\",\"type\":{\"coding\":[{\"code\":\"record-version\",\"system\":\"https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role\"}]},\"value\":\"v0:test-key:1:z2SXdSGr63iLne5oavwMibQClshhTEABve_JEZLljCo\"}}],\"activity\":{\"coding\":[{\"code\":\"transform\",\"system\":\"http://terminology.hl7.org/CodeSystem/iso-21089-lifecycle\"}]},\"agent\":[{\"type\":{\"coding\":[{\"code\":\"assembler\",\"system\":\"http://terminology.hl7.org/CodeSystem/provenance-participant-type\"}]},\"who\":{\"reference\":\"urn:uuid:aef62dba-db7e-5a99-a854-3b5ec312312f\"}}],\"entity\":[{\"role\":\"source\",\"what\":{\"identifier\":{\"system\":\"https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1\",\"type\":{\"coding\":[{\"code\":\"source-record\",\"system\":\"https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role\"}]},\"value\":\"v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY\"}}}],\"occurredDateTime\":\"2026-08-20T10:30:02-07:00\",\"recorded\":\"2026-08-20T17:30:02Z\",\"target\":[{\"reference\":\"urn:uuid:a9b76bbc-f523-5ef4-9919-813ec70553e5\"}]}",
+    "outputs": [
+     "{\"code\":{\"coding\":[{\"code\":\"8867-4\",\"system\":\"http://loinc.org\"}]},\"effectiveDateTime\":\"2026-08-20T08:30:00.251-07:00\",\"identifier\":[{\"system\":\"https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1\",\"type\":{\"coding\":[{\"code\":\"source-record\",\"system\":\"https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role\"}]},\"value\":\"v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY\"},{\"system\":\"https://study.example.org/fhir/NamingSystem/grove-source-output-v0/test-key/1\",\"type\":{\"coding\":[{\"code\":\"source-output\",\"system\":\"https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role\"}]},\"value\":\"v0:test-key:1:PPULnf0LKpASjIj8mU5TKafPKig_oqWND3_dHFShGd8\"}],\"meta\":{\"profile\":[\"https://grovealliance.org/fhir/mobile/StructureDefinition/grove-mobile-heart-rate\"]},\"resourceType\":\"Observation\",\"status\":\"final\",\"subject\":{\"identifier\":{\"system\":\"https://study.example.org/fhir/identifiers/participant\",\"value\":\"participant-001\"},\"type\":\"Patient\"},\"valueQuantity\":{\"code\":\"/min\",\"system\":\"http://unitsofmeasure.org\",\"unit\":\"beats/minute\",\"value\":72.0}}"
+    ],
+    "recordContentDigest": "1VvPJMtUBZEzD8DX5WFNjMr8pMVyKERNzlUyAKQLpuk"
+   }
+  ],
+  "keyFingerprint": [
+   {
+    "id": "participant-001",
+    "subjectSystem": "https://study.example.org/fhir/identifiers/participant",
+    "subjectValue": "participant-001",
+    "fingerprint": "P9uBXnCHhfLE5C5Mp3Xh0AMVDpbuflhG4AFWUbowp40",
+    "keyIdSuffix": "P9uBXnCH"
+   },
+   {
+    "id": "participant-002",
+    "subjectSystem": "https://study.example.org/fhir/identifiers/participant",
+    "subjectValue": "participant-002",
+    "fingerprint": "InZQvEQlaalyElrzinq8t-OpRxvRNxJtJ9mNBNYEaRM",
+    "keyIdSuffix": "InZQvEQl"
+   }
+  ]
  }
 }

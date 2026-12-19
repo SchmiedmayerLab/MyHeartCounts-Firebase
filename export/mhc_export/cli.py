@@ -100,12 +100,6 @@ def _add_shard_arg(parser: argparse.ArgumentParser) -> None:
 
 def _add_grove_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
-        "--producer-namespace",
-        action="append",
-        default=[],
-        help="KEY_ID:EPOCH under which the app mints its Grove identities (default store:1); repeatable",
-    )
-    parser.add_argument(
         "--accept-legacy",
         action="store_true",
         help="also read pre-Grove resources (current dev data); refused with --production",
@@ -122,9 +116,6 @@ def _parse_namespace(item: str, flag: str) -> tuple[str, int]:
 def _grove_settings(args: argparse.Namespace) -> GroveSettings:
     if args.production and args.accept_legacy:
         raise SystemExit("--accept-legacy is not allowed with --production: production reads migrated Grove data only")
-    namespaces = tuple(_parse_namespace(n, "--producer-namespace") for n in args.producer_namespace)
-    if namespaces:
-        return GroveSettings(producer_namespaces=namespaces, accept_legacy=args.accept_legacy)
     return GroveSettings(accept_legacy=args.accept_legacy)
 
 

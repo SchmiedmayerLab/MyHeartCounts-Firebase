@@ -7,40 +7,26 @@
     ]
   },
   "type": "collection",
-  "identifier": {
-    "type": {
-      "coding": [
-        {
-          "code": "event",
-          "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
-          "display": "Event"
-        }
-      ]
-    },
-    "system": "https://study.example.org/fhir/NamingSystem/grove-event-v0",
-    "value": "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:65"
-  },
   "entry": [
     {
       "extension": [
         {
-          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-node-key",
+          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-key",
           "valueIdentifier": {
             "type": {
               "coding": [
                 {
-                  "code": "entry-node",
                   "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
-                  "display": "Entry node"
+                  "code": "context-snapshot"
                 }
               ]
             },
-            "system": "https://study.example.org/fhir/NamingSystem/grove-entry-node-v0",
-            "value": "n0:patient:0:J9dt0_AMPafZdgbwyVAApWTz87LWYzqOOn832otZbhQ"
+            "system": "https://study.example.org/fhir/NamingSystem/grove-context-snapshot-v0/test-key/1",
+            "value": "v0:test-key:1:3ZTiYqzi8xk9ZhSE3U_roFsDtUYoNTQ_CbWEDvOZwLQ"
           }
         }
       ],
-      "fullUrl": "urn:uuid:5e0074e2-9ab3-502c-afbf-b75af2e302e1",
+      "fullUrl": "urn:uuid:a3a3368b-fb0f-5113-9d9d-7c651a4b96ca",
       "resource": {
         "resourceType": "Patient",
         "id": "GroveMobileExchangePatientExample",
@@ -48,6 +34,18 @@
           {
             "system": "https://study.example.org/fhir/identifiers/participant",
             "value": "participant-001"
+          },
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                  "code": "context-snapshot"
+                }
+              ]
+            },
+            "system": "https://study.example.org/fhir/NamingSystem/grove-context-snapshot-v0/test-key/1",
+            "value": "v0:test-key:1:3ZTiYqzi8xk9ZhSE3U_roFsDtUYoNTQ_CbWEDvOZwLQ"
           }
         ]
       }
@@ -55,23 +53,22 @@
     {
       "extension": [
         {
-          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-node-key",
+          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-key",
           "valueIdentifier": {
             "type": {
               "coding": [
                 {
-                  "code": "device-snapshot",
                   "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
-                  "display": "Device snapshot"
+                  "code": "device-snapshot"
                 }
               ]
             },
             "system": "https://study.example.org/fhir/NamingSystem/grove-device-snapshot-v0/test-key/1",
-            "value": "v0:test-key:1:oPK4uLWJLUJo8JL5r7lWjaQL8dAiSAsfVOtqsk6ruQ8"
+            "value": "v0:test-key:1:Gm8_MD0ZNlH6vNBsj8s11GgVDJGHMUROX1amyK00jFs"
           }
         }
       ],
-      "fullUrl": "urn:uuid:b632ac75-3014-58df-8a54-c330d28176e7",
+      "fullUrl": "urn:uuid:5afa0f42-eff6-5665-b7f6-e3c2ef5cfbc4",
       "resource": {
         "resourceType": "Device",
         "id": "GroveMobileExchangeApplicationExample",
@@ -86,13 +83,12 @@
               "coding": [
                 {
                   "code": "device-snapshot",
-                  "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
-                  "display": "Device snapshot"
+                  "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role"
                 }
               ]
             },
             "system": "https://study.example.org/fhir/NamingSystem/grove-device-snapshot-v0/test-key/1",
-            "value": "v0:test-key:1:oPK4uLWJLUJo8JL5r7lWjaQL8dAiSAsfVOtqsk6ruQ8"
+            "value": "v0:test-key:1:Gm8_MD0ZNlH6vNBsj8s11GgVDJGHMUROX1amyK00jFs"
           }
         ],
         "deviceName": [
@@ -107,7 +103,7 @@
     {
       "extension": [
         {
-          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-node-key",
+          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-key",
           "valueIdentifier": {
             "type": {
               "coding": [
@@ -164,30 +160,14 @@
             },
             "system": "https://study.example.org/fhir/NamingSystem/grove-source-output-v0/test-key/1",
             "value": "v0:test-key:1:PPULnf0LKpASjIj8mU5TKafPKig_oqWND3_dHFShGd8"
-          },
-          {
-            "type": {
-              "coding": [
-                {
-                  "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
-                  "code": "writer-record"
-                }
-              ]
-            },
-            "system": "https://study.example.org/fhir/NamingSystem/grove-writer-record-v0/test-key/1",
-            "value": "v0:test-key:1:5mIZKnS2ox49bXbK-YuTn_SPDVdslEyQIsXF7oV2h3k"
           }
         ],
         "extension": [
           {
             "url": "http://hl7.org/fhir/StructureDefinition/observation-gatewayDevice",
             "valueReference": {
-              "reference": "urn:uuid:b632ac75-3014-58df-8a54-c330d28176e7"
+              "reference": "urn:uuid:5afa0f42-eff6-5665-b7f6-e3c2ef5cfbc4"
             }
-          },
-          {
-            "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-writer-record-version",
-            "valueString": "9007199254740994"
           }
         ],
         "status": "final",
@@ -203,16 +183,15 @@
           }
         ],
         "subject": {
-          "reference": "urn:uuid:5e0074e2-9ab3-502c-afbf-b75af2e302e1"
+          "reference": "urn:uuid:a3a3368b-fb0f-5113-9d9d-7c651a4b96ca"
         },
-        "performer": [
-          {
-            "reference": "urn:uuid:5e0074e2-9ab3-502c-afbf-b75af2e302e1"
-          }
-        ],
         "derivedFrom": [
           {
-            "reference": "urn:uuid:2325adb5-e4f3-5648-a64f-39d430ebc7cb"
+            "type": "QuestionnaireResponse",
+            "identifier": {
+              "system": "https://study.example.org/fhir/NamingSystem/questionnaire-response",
+              "value": "response-1"
+            }
           }
         ],
         "effectiveDateTime": "2026-08-20T08:30:00.251-07:00",
@@ -222,34 +201,28 @@
           "code": "/min",
           "system": "http://unitsofmeasure.org",
           "unit": "beats/minute"
-        },
-        "note": [
-          {
-            "text": "Primary reading from the synthetic source record."
-          }
-        ]
+        }
       }
     },
     {
       "extension": [
         {
-          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-node-key",
+          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-key",
           "valueIdentifier": {
             "type": {
               "coding": [
                 {
-                  "code": "entry-node",
                   "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
-                  "display": "Entry node"
+                  "code": "record-version"
                 }
               ]
             },
-            "system": "https://study.example.org/fhir/NamingSystem/grove-entry-node-v0",
-            "value": "n0:conversion-provenance:0:n5t4I7TyDcqchxhZy3chq9oB5kNT5CP1iPqzUhRsMW0"
+            "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+            "value": "v0:test-key:1:wowwu5_jxYykm0KTPrF1NVtu0asK9xWjoapLoGOXzyw"
           }
         }
       ],
-      "fullUrl": "urn:uuid:7dbfd4d4-8a46-5ed8-87e4-84f594036b7c",
+      "fullUrl": "urn:uuid:9930fbdf-5549-566b-ba51-d70af5476e02",
       "resource": {
         "resourceType": "Provenance",
         "id": "GroveMobileExchangeProvenanceExample",
@@ -258,6 +231,23 @@
             "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-mobile-conversion-provenance"
           ]
         },
+        "extension": [
+          {
+            "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-record-version",
+            "valueIdentifier": {
+              "type": {
+                "coding": [
+                  {
+                    "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
+                    "code": "record-version"
+                  }
+                ]
+              },
+              "system": "https://study.example.org/fhir/NamingSystem/grove-record-version-v0/test-key/1",
+              "value": "v0:test-key:1:wowwu5_jxYykm0KTPrF1NVtu0asK9xWjoapLoGOXzyw"
+            }
+          }
+        ],
         "activity": {
           "coding": [
             {
@@ -279,7 +269,7 @@
               ]
             },
             "who": {
-              "reference": "urn:uuid:b632ac75-3014-58df-8a54-c330d28176e7"
+              "reference": "urn:uuid:5afa0f42-eff6-5665-b7f6-e3c2ef5cfbc4"
             }
           }
         ],
@@ -311,80 +301,7 @@
         "occurredDateTime": "2026-08-20T10:30:02-07:00",
         "recorded": "2026-08-20T17:30:02Z"
       }
-    },
-    {
-      "extension": [
-        {
-          "url": "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-exchange-entry-node-key",
-          "valueIdentifier": {
-            "type": {
-              "coding": [
-                {
-                  "code": "entry-node",
-                  "system": "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role",
-                  "display": "Entry node"
-                }
-              ]
-            },
-            "system": "https://study.example.org/fhir/NamingSystem/grove-entry-node-v0",
-            "value": "n0:questionnaire-response:0:M7RIjz9LK373S1usqIEvjP0xXfmSt1DntahIvzgTkIo"
-          }
-        }
-      ],
-      "fullUrl": "urn:uuid:2325adb5-e4f3-5648-a64f-39d430ebc7cb",
-      "resource": {
-        "resourceType": "QuestionnaireResponse",
-        "id": "GroveMobileExchangeQuestionnaireResponseExample",
-        "meta": {
-          "profile": [
-            "https://grovealliance.org/fhir/questionnaire/StructureDefinition/grove-questionnaire-response"
-          ]
-        },
-        "language": "en-US",
-        "extension": [
-          {
-            "url": "http://hl7.org/fhir/StructureDefinition/questionnaireresponse-completionMode",
-            "valueCodeableConcept": {
-              "coding": [
-                {
-                  "system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationMode",
-                  "code": "ELECTRONIC"
-                }
-              ]
-            }
-          }
-        ],
-        "identifier": {
-          "system": "https://study.example.org/fhir/NamingSystem/questionnaire-response",
-          "value": "response-1"
-        },
-        "questionnaire": "https://study.example.org/fhir/Questionnaire/heart-rate-check|1.0.0",
-        "status": "completed",
-        "subject": {
-          "type": "Patient",
-          "identifier": {
-            "system": "https://study.example.org/fhir/identifiers/participant",
-            "value": "participant-001"
-          }
-        },
-        "authored": "2026-08-20T08:30:00-07:00",
-        "item": [
-          {
-            "linkId": "heart-rate",
-            "answer": [
-              {
-                "valueQuantity": {
-                  "value": 72,
-                  "code": "/min",
-                  "system": "http://unitsofmeasure.org",
-                  "unit": "beats/minute"
-                }
-              }
-            ]
-          }
-        ]
-      }
     }
   ],
-  "timestamp": "2026-08-20T17:30:02Z"
+  "timestamp": "2026-08-20T17:31:05Z"
 }

@@ -228,7 +228,7 @@ def _grove_category(view: ObservationView, spec: TypeSpec) -> tuple[str, str | N
 
 def _writer(view: ObservationView, ctx: ProjectContext, warnings: list[str]) -> tuple[str | None, str | None]:
     if view.shape == "grove":
-        # the producer's writer identity, already checked against the accepted producer namespaces
+        # the producer's writer identity, under the producer's own key
         writer = view.identifiers.get("writer-record")
         version = view.sync_version
         if version is not None and not CANONICAL_DECIMAL.fullmatch(version):

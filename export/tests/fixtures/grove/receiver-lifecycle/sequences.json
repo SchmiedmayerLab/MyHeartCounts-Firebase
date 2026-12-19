@@ -1,0 +1,1025 @@
+{
+  "schemaVersion": 0,
+  "bundles": "bundles.json",
+  "policy": {
+    "visiblePurpose": "purpose-a",
+    "deniedPurposes": [
+      "purpose-b"
+    ],
+    "scope": "One verified participant and source repository; transport restoration preserves that scope.",
+    "order": "lifecycle.active.versionSelection: comparable writer versions under the same complete writer-record Identifier pair decide first; otherwise the later Provenance.recorded instant; equal instants select the bytewise-greater record-version Identifier. Neither arrival nor Bundle.timestamp orders versions.",
+    "retraction": "lifecycle.active.versionSelection.retraction: the tombstone covers the whole source record, every output of every version accepted before or after it, and replay never removes it. A record is never un-retracted.",
+    "references": "An unresolved logical clinical reference keeps the referring output pending and undisclosed. A later target must match its complete Identifier and verified subject/source scope.",
+    "authorization": "The harness independently authorizes purpose-a for the named output versions only; purpose-b has no authorization. Profile validity and graph readiness never create authorization.",
+    "arrays": "State arrays are sets of Bundle aliases. Versions/current/visible aliases select the Observation in the named Bundle. A retracted alias names an output of a retracted source record and suppresses every output of every version of that source record, not only versions sharing its source-output Identifier. history includes retractions; versions does not. newlyVisible is the access newly made available at this step, not an HTTP receipt code."
+  },
+  "replayWholeSequence": {
+    "repeat": 1,
+    "restartBeforeReplay": true,
+    "preserveFinalState": true,
+    "newlyVisible": []
+  },
+  "logicalReferences": {
+    "questionnaire": {
+      "sourceBundle": "pending",
+      "referencePointer": "/entry/2/resource/derivedFrom/0",
+      "targetBundle": "target",
+      "targetPointer": "/entry/4/resource"
+    }
+  },
+  "sequences": [
+    {
+      "id": "exact-and-conflicting-replay",
+      "steps": [
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [
+              "original"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "altered-retry",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "reformatted-replay",
+      "steps": [
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [
+              "original"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "reformatted-retry",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "lexeme-version-after-original",
+      "steps": [
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [
+              "original"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "lexeme-retry",
+          "expect": {
+            "history": [
+              "original",
+              "lexeme-retry"
+            ],
+            "versions": [
+              "original",
+              "lexeme-retry"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "lexeme-version-before-original",
+      "steps": [
+        {
+          "bundle": "lexeme-retry",
+          "expect": {
+            "history": [
+              "lexeme-retry"
+            ],
+            "versions": [
+              "lexeme-retry"
+            ],
+            "current": [
+              "lexeme-retry"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "lexeme-retry"
+            ],
+            "newlyVisible": [
+              "lexeme-retry"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "lexeme-retry",
+              "original"
+            ],
+            "versions": [
+              "lexeme-retry",
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [
+              "original"
+            ],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "correction-before-original",
+      "steps": [
+        {
+          "bundle": "corrected",
+          "expect": {
+            "history": [
+              "corrected"
+            ],
+            "versions": [
+              "corrected"
+            ],
+            "current": [
+              "corrected"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "corrected"
+            ],
+            "newlyVisible": [
+              "corrected"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "corrected",
+              "original"
+            ],
+            "versions": [
+              "corrected",
+              "original"
+            ],
+            "current": [
+              "corrected"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "corrected"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "corrected",
+          "expect": {
+            "history": [
+              "corrected",
+              "original"
+            ],
+            "versions": [
+              "corrected",
+              "original"
+            ],
+            "current": [
+              "corrected"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "corrected"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "original-before-correction",
+      "steps": [
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [
+              "original"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "corrected",
+          "expect": {
+            "history": [
+              "original",
+              "corrected"
+            ],
+            "versions": [
+              "original",
+              "corrected"
+            ],
+            "current": [
+              "corrected"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "corrected"
+            ],
+            "newlyVisible": [
+              "corrected"
+            ],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "unordered-later-recorded-first",
+      "steps": [
+        {
+          "bundle": "unordered-a",
+          "expect": {
+            "history": [
+              "unordered-a"
+            ],
+            "versions": [
+              "unordered-a"
+            ],
+            "current": [
+              "unordered-a"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "unordered-a"
+            ],
+            "newlyVisible": [
+              "unordered-a"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "unordered-b",
+          "expect": {
+            "history": [
+              "unordered-a",
+              "unordered-b"
+            ],
+            "versions": [
+              "unordered-a",
+              "unordered-b"
+            ],
+            "current": [
+              "unordered-a"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "unordered-a"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "unordered-a",
+          "expect": {
+            "history": [
+              "unordered-a",
+              "unordered-b"
+            ],
+            "versions": [
+              "unordered-a",
+              "unordered-b"
+            ],
+            "current": [
+              "unordered-a"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "unordered-a"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "unordered-later-recorded-last",
+      "steps": [
+        {
+          "bundle": "unordered-b",
+          "expect": {
+            "history": [
+              "unordered-b"
+            ],
+            "versions": [
+              "unordered-b"
+            ],
+            "current": [
+              "unordered-b"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "unordered-b"
+            ],
+            "newlyVisible": [
+              "unordered-b"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "unordered-a",
+          "expect": {
+            "history": [
+              "unordered-b",
+              "unordered-a"
+            ],
+            "versions": [
+              "unordered-b",
+              "unordered-a"
+            ],
+            "current": [
+              "unordered-a"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "unordered-a"
+            ],
+            "newlyVisible": [
+              "unordered-a"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "unordered-b",
+          "expect": {
+            "history": [
+              "unordered-b",
+              "unordered-a"
+            ],
+            "versions": [
+              "unordered-b",
+              "unordered-a"
+            ],
+            "current": [
+              "unordered-a"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "unordered-a"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "reconversion-after-original",
+      "steps": [
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [
+              "original"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "reconverted",
+          "expect": {
+            "history": [
+              "original",
+              "reconverted"
+            ],
+            "versions": [
+              "original",
+              "reconverted"
+            ],
+            "current": [
+              "reconverted"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "reconverted"
+            ],
+            "newlyVisible": [
+              "reconverted"
+            ],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "reconversion-before-original",
+      "steps": [
+        {
+          "bundle": "reconverted",
+          "expect": {
+            "history": [
+              "reconverted"
+            ],
+            "versions": [
+              "reconverted"
+            ],
+            "current": [
+              "reconverted"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "reconverted"
+            ],
+            "newlyVisible": [
+              "reconverted"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "reconverted",
+              "original"
+            ],
+            "versions": [
+              "reconverted",
+              "original"
+            ],
+            "current": [
+              "reconverted"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "reconverted"
+            ],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "pending-reference-resolution",
+      "steps": [
+        {
+          "bundle": "pending",
+          "expect": {
+            "history": [
+              "pending"
+            ],
+            "versions": [
+              "pending"
+            ],
+            "current": [
+              "pending"
+            ],
+            "pending": [
+              "pending"
+            ],
+            "retracted": [],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {
+              "questionnaire": "pending"
+            }
+          }
+        },
+        {
+          "bundle": "target",
+          "expect": {
+            "history": [
+              "pending",
+              "target"
+            ],
+            "versions": [
+              "pending",
+              "target"
+            ],
+            "current": [
+              "pending",
+              "target"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "pending",
+              "target"
+            ],
+            "newlyVisible": [
+              "pending",
+              "target"
+            ],
+            "references": {
+              "questionnaire": "resolved"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "retraction-before-target",
+      "steps": [
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "retraction"
+            ],
+            "versions": [],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "retraction",
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "retraction",
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "transport": "restored-transport",
+          "expect": {
+            "history": [
+              "retraction",
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "retraction-after-target",
+      "steps": [
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "original"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [
+              "original"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "original"
+            ],
+            "newlyVisible": [
+              "original"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "original",
+              "retraction"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "original",
+              "retraction"
+            ],
+            "versions": [
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "correction-before-retraction",
+      "steps": [
+        {
+          "bundle": "corrected",
+          "expect": {
+            "history": [
+              "corrected"
+            ],
+            "versions": [
+              "corrected"
+            ],
+            "current": [
+              "corrected"
+            ],
+            "pending": [],
+            "retracted": [],
+            "visible": [
+              "corrected"
+            ],
+            "newlyVisible": [
+              "corrected"
+            ],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "corrected",
+              "retraction"
+            ],
+            "versions": [
+              "corrected"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "corrected",
+              "retraction",
+              "original"
+            ],
+            "versions": [
+              "corrected",
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "corrected",
+          "transport": "restored-transport",
+          "expect": {
+            "history": [
+              "corrected",
+              "retraction",
+              "original"
+            ],
+            "versions": [
+              "corrected",
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "retraction-before-correction",
+      "steps": [
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "retraction"
+            ],
+            "versions": [],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "corrected",
+          "expect": {
+            "history": [
+              "retraction",
+              "corrected"
+            ],
+            "versions": [
+              "corrected"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "original",
+          "expect": {
+            "history": [
+              "retraction",
+              "corrected",
+              "original"
+            ],
+            "versions": [
+              "corrected",
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        },
+        {
+          "bundle": "corrected",
+          "transport": "restored-transport",
+          "expect": {
+            "history": [
+              "retraction",
+              "corrected",
+              "original"
+            ],
+            "versions": [
+              "corrected",
+              "original"
+            ],
+            "current": [],
+            "pending": [],
+            "retracted": [
+              "original"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "references": {}
+          }
+        }
+      ]
+    }
+  ]
+}

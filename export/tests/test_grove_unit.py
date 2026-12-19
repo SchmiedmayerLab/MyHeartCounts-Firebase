@@ -24,7 +24,7 @@ from mhc_export.run.unit import Deps, ledger_part_uri, process_unit
 from mhc_export.sources.bucket import plan_units
 from mhc_export.transform.specs import default_registry
 from tests.conftest import TEST_KEY, pre_grove_heart_rate
-from tests.grove_hk import HR, hk_event, hk_retraction, native, observation
+from tests.grove_hk import HR, hk_event, hk_retraction, native, observation, packed
 from tests.test_unit_e2e import TEST_KEY_HEX
 
 UID = "grove-user"
@@ -36,7 +36,7 @@ def _zstd(data: bytes) -> bytes:
     return zstandard.ZstdCompressor(write_content_size=False).compress(data)
 
 
-def _write(root: Path, kind: str, name: str, elements: list, sample_type: str = HR) -> None:
+def _write(root: Path, kind: str, name: str, elements: list | dict, sample_type: str = HR) -> None:
     folder = root / "users" / UID / kind
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{sample_type}_{name}.json.zstd").write_bytes(_zstd(orjson.dumps(elements)))
@@ -81,10 +81,29 @@ def test_an_active_event_exports_its_descriptors_under_export_identities(tmp_pat
     assert row["source_bundle_hash"].startswith("v0:test-key:1:") and row["source_version"] == "11.0"
     assert (row["app_version"], row["app_build"], row["study_revision"]) == ("3.1.0", "412", 44)
     assert row["recording_method"] == "automatically-recorded"
-    assert row["writer_record_id"].startswith("v0:store:1:") and row["writer_version"] == "3"
+    assert row["writer_record_id"].startswith("v0:s1QrjbQyQ:1:") and row["writer_version"] == "3"
     assert row["converted_at"].timestamp() == 1787247002  # the conversion Provenance's recorded instant
     text = json.dumps(row, default=str)
     assert UID not in text and native(1) not in text.upper() and "com.apple.health" not in text
+
+
+def test_one_bundle_per_object_carries_several_records(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    _write(src, "liveHealthSamples", "aa01", packed(hk_event(UID, native(1)), hk_event(UID, native(2))))
+    _write(src, "healthDeletions", "aa02", packed(hk_retraction(UID, native(1)), hk_retraction(UID, native(9))))
+    unit, deps, result = _process(tmp_path, src)
+    assert result.rows_out == 1 and result.tombstoned == 1 and result.grove_retractions == 2 and not result.fatal
+    identity = deps.identity.for_participant(_rows(tmp_path, result)[0]["participant_id"])
+    assert _rows(tmp_path, result)[0]["sample_id"] == identity.source_output(HR, native(2), "heart-rate")
+
+
+def test_source_revision_of_a_sample_mhc_did_not_write(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    revision = {"sourceName": "Watch", "sourceBundleIdentifier": "com.apple.health.81C3A8D5", "version": "11.2"}
+    _write(src, "liveHealthSamples", "aa01", hk_event(UID, native(1), author_bundle=None, source_revision=revision))
+    _, _, result = _process(tmp_path, src)
+    (row,) = _rows(tmp_path, result)
+    assert row["source_version"] == "11.2" and row["source_bundle_hash"].startswith("v0:test-key:1:")
 
 
 def test_legacy_and_grove_copies_of_one_sample_share_its_id(tmp_path: Path) -> None:
@@ -107,8 +126,8 @@ def test_legacy_resources_need_the_explicit_flag(tmp_path: Path) -> None:
 
 def test_a_grove_retraction_removes_the_sample_and_reaches_the_ledger(tmp_path: Path) -> None:
     src = tmp_path / "src"
-    _write(src, "liveHealthSamples", "aa01", [hk_event(UID, native(1)), hk_event(UID, native(2), seq=2)])
-    _write(src, "healthDeletions", "aa02", [hk_retraction(UID, native(1), seq=3), hk_retraction(UID, native(9), seq=4)])
+    _write(src, "liveHealthSamples", "aa01", [hk_event(UID, native(1)), hk_event(UID, native(2))])
+    _write(src, "healthDeletions", "aa02", [hk_retraction(UID, native(1)), hk_retraction(UID, native(9))])
     unit, deps, result = _process(tmp_path, src)
     assert result.rows_out == 1 and result.tombstoned == 1
     assert result.grove_retractions == 2 and result.tombstones_seen == 2
@@ -120,12 +139,20 @@ def test_a_grove_retraction_removes_the_sample_and_reaches_the_ledger(tmp_path: 
 
 def test_csv_tombstones_and_grove_retractions_both_apply(tmp_path: Path) -> None:
     src = tmp_path / "src"
-    _write(src, "liveHealthSamples", "aa01", [hk_event(UID, native(n), seq=n) for n in (1, 2, 3)])
-    _write(src, "healthDeletions", "aa02", [hk_retraction(UID, native(1), seq=9)])
+    _write(src, "liveHealthSamples", "aa01", [hk_event(UID, native(n)) for n in (1, 2, 3)])
+    _write(src, "healthDeletions", "aa02", [hk_retraction(UID, native(1))])
     csv = f"sampleType,sampleId,timestamp\r\n{HR},{native(2)},1787567716.438\r\n"
     (src / "users" / UID / "healthDeletions" / f"{HR}_aa03.csv.zstd").write_bytes(_zstd(csv.encode()))
     _, _, result = _process(tmp_path, src)
     assert result.rows_out == 1 and result.tombstoned == 2 and result.grove_retractions == 1
+
+
+def _under_another_root() -> dict:
+    event = hk_event(UID, native(1))
+    observation(event)["identifier"][1]["system"] = (
+        "https://other.example/fhir/NamingSystem/grove-source-output-v0/s1QrjbQyQ/1"
+    )
+    return event
 
 
 @pytest.mark.parametrize(
@@ -141,16 +168,12 @@ def test_csv_tombstones_and_grove_retractions_both_apply(tmp_path: Path) -> None
             "grove_source_type_mismatch",
         ),
         ("liveHealthSamples", [hk_event(UID, native(1), code=("http://loinc.org", "1-1"))], "grove_code_mismatch"),
-        (
-            "liveHealthSamples",
-            [hk_event(UID, native(1), key=GroveKey(TEST_KEY.secret, "migrator", 1))],
-            "foreign_identity",
-        ),
+        ("liveHealthSamples", [_under_another_root()], "foreign_identity"),
     ],
 )
 def test_broken_events_fail_the_unit(tmp_path: Path, kind: str, elements: list, reason: str) -> None:
     src = tmp_path / "src"
-    _write(src, "liveHealthSamples", "aa00", [hk_event(UID, native(7), seq=7)])
+    _write(src, "liveHealthSamples", "aa00", [hk_event(UID, native(7))])
     _write(src, kind, "aa01", elements)
     with pytest.raises(RuntimeError, match=reason):
         _process(tmp_path, src)
@@ -174,18 +197,17 @@ def test_a_record_id_that_is_not_a_uuid_fails_the_event(tmp_path: Path) -> None:
         _process(tmp_path, src)
 
 
-def test_an_added_producer_namespace_is_accepted(tmp_path: Path) -> None:
+def test_any_producer_key_id_is_accepted(tmp_path: Path) -> None:
     src = tmp_path / "src"
-    _write(src, "liveHealthSamples", "aa01", [hk_event(UID, native(1), key=GroveKey(TEST_KEY.secret, "migrator", 1))])
-    grove = GroveSettings(producer_namespaces=(("store", 1), ("migrator", 1)))
-    _, _, result = _process(tmp_path, src, grove=grove)
+    _write(src, "liveHealthSamples", "aa01", [hk_event(UID, native(1), key=GroveKey(TEST_KEY.secret, "sOtherKey", 1))])
+    _, _, result = _process(tmp_path, src)
     assert result.rows_out == 1 and not result.fatal
 
 
 def test_the_higher_writer_version_wins(tmp_path: Path) -> None:
     src = tmp_path / "src"
-    old = hk_event(UID, native(1), writer=("sync-1", "9007199254740992"), seq=1)
-    new = hk_event(UID, native(1), writer=("sync-1", "9007199254740993"), seq=2, recorded="2026-08-21T10:00:00Z")
+    old = hk_event(UID, native(1), writer=("sync-1", "9007199254740992"))
+    new = hk_event(UID, native(1), writer=("sync-1", "9007199254740993"), recorded="2026-08-21T10:00:00Z")
     observation(new)["valueQuantity"]["value"] = 75
     _write(src, "liveHealthSamples", "aa01", [new, old])
     _, _, result = _process(tmp_path, src)
@@ -248,7 +270,6 @@ def test_pinned_fixtures_fail_for_their_adapter_not_their_structure(tmp_path: Pa
     """The pinned Grove examples are structurally valid but not HealthKit adapter output."""
     study = GroveSettings(
         deployment_root="https://study.example.org/fhir",
-        producer_namespaces=(("test-key", 1),),
         participant_system="https://study.example.org/fhir/identifiers/participant",
     )
     for name, kind, reason in (
@@ -281,16 +302,10 @@ def _run_local(tmp_path: Path, src: Path, *extra: str) -> int:
     )
 
 
-def test_cli_records_grove_settings_and_guards_production(tmp_path: Path) -> None:
+def test_cli_records_grove_settings(tmp_path: Path) -> None:
     src = tmp_path / "src"
     _write(src, "liveHealthSamples", "aa01", [hk_event(UID, native(1))])
-    assert _run_local(tmp_path, src, "--producer-namespace", "store:1", "--producer-namespace", "store:2") == 0
+    assert _run_local(tmp_path, src, "--accept-legacy") == 0
     report = json.loads((tmp_path / "out" / "runs" / "r1" / "report.json").read_text())
-    grove = report["report"]["grove"]
-    assert grove["producer_namespaces"] == ["store:1", "store:2"] and grove["accept_legacy"] is False
+    assert report["report"]["grove"]["accept_legacy"] is True
     assert report["report"]["totals"]["rows_out"] == 1
-    with pytest.raises(SystemExit, match="--accept-legacy is not allowed with --production"):
-        _run_local(tmp_path, src, "--accept-legacy", "--production")
-    for bad in ("store", "store:0", ":1", "a:b:1"):
-        with pytest.raises(SystemExit, match="--producer-namespace"):
-            _run_local(tmp_path, src, "--producer-namespace", bad)

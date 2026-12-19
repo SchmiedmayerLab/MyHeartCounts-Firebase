@@ -87,7 +87,7 @@ def process_unit(unit: Unit, deps: Deps) -> UnitResult:
     rows = RowBuffer(spec.arrow_schema)
     tombstones: list[Tombstone] = []
     retracted_natives: set[str] = set()
-    event_cfg = EventConfig(deps.grove.deployment_root, deps.grove.producer_namespaces, deps.grove.participant_system)
+    event_cfg = EventConfig(deps.grove.deployment_root, deps.grove.participant_system)
     seq = 0
 
     def take(view: ObservationView, ctx: ProjectContext) -> None:

@@ -11,7 +11,7 @@ import pytest
 import zstandard
 
 from mhc_export.cli import build_parser, main
-from mhc_export.config import GroveSettings, IdentityConfig
+from mhc_export.config import DEFAULT_DEPLOYMENT_ROOT, GroveSettings, IdentityConfig
 from mhc_export.grove.event import GroveError
 from mhc_export.grove.view import _decimal_text, parse_observation
 from mhc_export.identity.grove_ids import GroveKey
@@ -68,14 +68,16 @@ def _ctx(config: IdentityConfig, participant: str = "p1") -> ProjectContext:
 
 
 def test_run_with_only_foreign_identities_never_promotes(tmp_path: Path) -> None:
-    """Events minted under a producer namespace the run does not accept must not produce an empty, validated,
-    promoted run."""
+    """Events minted under another deployment's root must not produce an empty, validated, promoted run."""
     src = tmp_path / "src"
-    migrator = GroveKey(TEST_KEY.secret, "migrator", 1)
     batch = src / "u1" / "2025" / "12" / HR
     batch.mkdir(parents=True)
+    own, other = (
+        f"{DEFAULT_DEPLOYMENT_ROOT}/NamingSystem/grove-".encode(),
+        b"https://other.example/fhir/NamingSystem/grove-",
+    )
     (batch / "b1.json.zstd").write_bytes(
-        _zstd(orjson.dumps([hk_event("u1", native(i), key=migrator, seq=i + 1) for i in range(3)]))
+        _zstd(orjson.dumps([hk_event("u1", native(i)) for i in range(3)]).replace(own, other))
     )
     out = tmp_path / "out"
     base = [
@@ -118,7 +120,7 @@ def test_non_canonical_writer_version_is_rejected(version: str) -> None:
     assert exc.value.reason == "bad_writer_version"
     (good,) = views(hk_event("u1", native(2), writer=("sync-2", "12")), "u1")
     row = project(good, REG.get(HR), ctx, 1).row
-    assert row["writer_version"] == "12" and row["writer_record_id"].startswith("v0:store:1:")
+    assert row["writer_version"] == "12" and row["writer_record_id"].startswith("v0:s1QrjbQyQ:1:")
     half = hk_event("u1", native(2), writer=("sync-2", "12"))
     obs = observation(half)
     obs["extension"] = [e for e in obs["extension"] if not e["url"].endswith("grove-writer-record-version")]

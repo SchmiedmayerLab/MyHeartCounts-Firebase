@@ -24,7 +24,6 @@ from mhc_export.grove.event import (
     GroveError,
     RetractionTarget,
     entry_full_url,
-    entry_node_value,
     frame,
     parse_event,
 )
@@ -33,14 +32,12 @@ from mhc_export.io import codec
 GROVE = Path(__file__).parent / "fixtures" / "grove"
 CFG = EventConfig(
     deployment_root="https://study.example.org/fhir",
-    accepted_namespaces=(("test-key", 1),),
     participant_system="https://study.example.org/fhir/identifiers/participant",
 )
 NS = "https://study.example.org/fhir/NamingSystem"
 PPUL = "v0:test-key:1:PPULnf0LKpASjIj8mU5TKafPKig_oqWND3_dHFShGd8"
-BYRV = "v0:test-key:1:BYrV6N3A1WrjO1saOCgLww1gdAQqFQ5jLoFoTKwec9c"
-M6AF = "v0:test-key:1:M6afafiHPF1Pqyg4OZ5IN0R_8s97oM3WWy904IjTwy8"
 SOURCE_RECORD = (f"{NS}/grove-source-record-v0/test-key/1", "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY")
+NATIVE = (f"{NS}/native-record/health-connect/1f5c58aa-6ec6-4e79-a682-829a9debd3f5", "record-heart-001")
 ROLE_SYSTEM = "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role"
 LIFECYCLE_SYSTEM = "https://grovealliance.org/fhir/mobile/CodeSystem/grove-lifecycle-event"
 ISO_LIFECYCLE = "http://terminology.hl7.org/CodeSystem/iso-21089-lifecycle"
@@ -53,11 +50,13 @@ PARTICIPANT_TYPE = "http://terminology.hl7.org/CodeSystem/provenance-participant
 HK_DOSE_EVENT = "https://grovealliance.org/fhir/healthkit/StructureDefinition/healthkit-medication-dose-event"
 ANDROID_PACKAGE = "https://grovealliance.org/fhir/health-connect/NamingSystem/android-package-name"
 
+PATIENT_URL = "urn:uuid:a3a3368b-fb0f-5113-9d9d-7c651a4b96ca"
+DEVICE_URL = "urn:uuid:5afa0f42-eff6-5665-b7f6-e3c2ef5cfbc4"
 OBSERVATION_URL = "urn:uuid:a9b76bbc-f523-5ef4-9919-813ec70553e5"
-PATIENT_URL = "urn:uuid:d5137e30-79b1-5110-a09c-bd2528e25085"
-DEVICE_URL = "urn:uuid:aef62dba-db7e-5a99-a854-3b5ec312312f"
-PROVENANCE_URL = "urn:uuid:71abc484-b9ee-511e-b22a-5b35d026d620"
-QUESTIONNAIRE_RESPONSE_URL = "urn:uuid:e516dd51-04d0-502d-abcf-b5c870915c17"
+PROVENANCE_URL = "urn:uuid:0883888e-cc27-579f-a8b7-6be87fc6f6a6"
+QUESTIONNAIRE_RESPONSE_URL = "urn:uuid:9d9ad748-503d-5b45-b5db-b14d5c965705"
+SECOND_OBSERVATION_URL = "urn:uuid:f5377adb-a242-5c0e-927a-a57d90e8ade6"
+SECOND_PROVENANCE_URL = "urn:uuid:3b6d3c22-7e63-500b-b186-c4e71102ba81"
 
 
 def load(relative: str) -> Any:
@@ -71,6 +70,8 @@ BASES = {base["id"]: load(f"mobile-exchange/{base['path']}") for base in CORPUS[
 CASES = {case["id"]: case for case in CORPUS["cases"]}
 ACTIVE = BASES["mobile-exchange"]
 RETRACTION = BASES["mobile-retraction"]
+SOURCE_RECORD_RETRACTION = BASES["mobile-source-record-target-retraction"]
+RECEIVER_BUNDLES = load("receiver-lifecycle/bundles.json")["bundles"]
 
 
 def active() -> dict:
@@ -115,14 +116,6 @@ def apply_patch(document: Any, patch: list[dict]) -> Any:
     return result
 
 
-def rekey(bundle: dict, index: int, role: str, ordinal: int = 0) -> None:
-    """Give entry `index` a correctly digested entry-node key for `role` and the matching fullUrl."""
-    entry = bundle["entry"][index]
-    key = entry["extension"][0]["valueIdentifier"]
-    key["value"] = entry_node_value(bundle["identifier"]["system"], bundle["identifier"]["value"], role, ordinal)
-    entry["fullUrl"] = entry_full_url(key["system"], key["value"])
-
-
 # Protocol test vectors
 
 
@@ -138,14 +131,6 @@ def test_frame_reproduces_identity_preimages(vector: dict) -> None:
     digest = hmac.new(key, preimage, hashlib.sha256).digest()
     encoded = base64.urlsafe_b64encode(digest).decode().rstrip("=")
     assert f"v0:{VECTORS['keyId']}:{VECTORS['epoch']}:{encoded}" == vector["value"]
-
-
-def test_entry_node_vector() -> None:
-    node, ev = VECTORS["entryNode"], VECTORS["event"]
-    assert ev["value"] == f"e0:{ev['producerInstance']}:{ev['sequence']}"
-    value = entry_node_value(ev["system"], ev["value"], node["role"], int(node["ordinal"]))
-    assert value == node["value"]
-    assert entry_full_url(node["system"], value) == node["fullUrl"]
 
 
 @pytest.mark.parametrize("vector", VECTORS["fullUrls"], ids=[v["id"] for v in VECTORS["fullUrls"]])
@@ -164,46 +149,63 @@ def test_full_url_is_hashed_over_framed_bytes() -> None:
 # Valid fixtures
 
 
-def test_exchange_bundle_is_an_active_event() -> None:
+def outputs(graph: EventGraph) -> list[dict]:
+    return [output for record in graph.records for output in record.outputs]
+
+
+def targets(graph: EventGraph) -> list[RetractionTarget]:
+    return [target for record in graph.records for target in record.targets]
+
+
+def test_exchange_bundle_holds_two_records() -> None:
     graph = parse_event(ACTIVE, CFG)
     assert isinstance(graph, EventGraph)
     assert graph.kind == "active"
-    assert (graph.event_system, graph.event_value) == (
-        f"{NS}/grove-event-v0",
-        "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:42",
-    )
-    assert graph.timestamp == "2026-08-20T17:30:02Z"
+    assert graph.timestamp == "2026-08-20T17:31:05Z"
     assert [r["resourceType"] for r in graph.entries.values()] == [
         "Patient",
         "Device",
         "Observation",
         "Provenance",
         "QuestionnaireResponse",
+        "Observation",
+        "Provenance",
     ]
     assert [e["fullUrl"] for e in ACTIVE["entry"]] == list(graph.entries)
-    assert graph.outputs == [graph.entries[OBSERVATION_URL]]
-    assert graph.provenance is graph.entries[PROVENANCE_URL]
-    assert graph.source_record == SOURCE_RECORD
-    assert graph.targets == []
+    first, second = graph.records
+    assert first.provenance is graph.entries[PROVENANCE_URL]
+    assert first.outputs == [graph.entries[OBSERVATION_URL]]
+    assert first.source_record == SOURCE_RECORD
+    assert first.key == tuple(ACTIVE["entry"][3]["extension"][0]["valueIdentifier"][k] for k in ("system", "value"))
+    assert second.provenance is graph.entries[SECOND_PROVENANCE_URL]
+    assert second.outputs == [graph.entries[SECOND_OBSERVATION_URL]]
+    assert first.targets == second.targets == []
 
 
-def test_retraction_bundle_is_a_retraction() -> None:
+def test_retraction_bundle_retracts_two_records() -> None:
     graph = parse_event(RETRACTION, CFG)
     assert graph.kind == "retraction"
-    assert graph.event_value == "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:43"
-    assert graph.outputs == []
-    assert graph.provenance["id"] == "GroveMobileRetractionProvenanceExample"
-    assert graph.source_record == SOURCE_RECORD
-    assert graph.targets == [
+    assert outputs(graph) == []
+    assert graph.records[0].provenance["id"] == "GroveMobileRetractionProvenanceExample"
+    assert graph.records[0].source_record == SOURCE_RECORD
+    assert graph.records[0].targets == [
         RetractionTarget(
             role="primary-output",
             resource_type="Observation",
             identifier_role="source-output",
             system=f"{NS}/grove-source-output-v0/test-key/1",
             value=PPUL,
-            native_system=f"{NS}/native-record/health-connect/1f5c58aa-6ec6-4e79-a682-829a9debd3f5",
-            native_value="record-heart-001",
+            native_system=NATIVE[0],
+            native_value=NATIVE[1],
         )
+    ]
+    assert len(graph.records) == 2
+
+
+def test_source_record_target_names_the_whole_record() -> None:
+    graph = parse_event(SOURCE_RECORD_RETRACTION, CFG)
+    assert graph.records[0].targets == [
+        RetractionTarget("source-record", None, "source-record", *SOURCE_RECORD, *NATIVE)
     ]
 
 
@@ -213,53 +215,21 @@ def test_parse_event_does_not_mutate_its_input() -> None:
     assert before == ACTIVE
 
 
-RECEIVER_OUTPUTS = {
-    "altered-retry.json": [PPUL],
-    "changed-source-record.json": [PPUL],
-    "corrected.json": [PPUL],
-    "lexeme-retry.json": [PPUL],
-    "multi-v1.json": [PPUL, BYRV],
-    "multi-v2.json": [PPUL],
-    "multi-v3.json": [PPUL, BYRV],
-    "original.json": [PPUL],
-    "other-writer.json": [PPUL],
-    "pending.json": [PPUL],
-    "target.json": [M6AF],
-    "unordered-a.json": [PPUL],
-    "unordered-b.json": [PPUL],
-}
-
-
-def output_ids(graph: EventGraph) -> list[str]:
-    return [
-        i["value"]
-        for o in graph.outputs
-        for i in o["identifier"]
-        if i.get("type", {}).get("coding", [{}])[0].get("code") == "source-output"
-    ]
-
-
-def test_every_receiver_fixture_is_classified() -> None:
-    names = {p.name for p in (GROVE / "receiver-lifecycle").glob("*.json")}
-    assert names == RECEIVER_OUTPUTS.keys() | {"retraction.json"}
-
-
-@pytest.mark.parametrize("name", sorted(RECEIVER_OUTPUTS))
-def test_receiver_lifecycle_active_events_parse(name: str) -> None:
-    graph = parse_event(load(f"receiver-lifecycle/{name}"), CFG)
-    assert graph.kind == "active"
-    assert output_ids(graph) == RECEIVER_OUTPUTS[name]
-
-
-def test_receiver_lifecycle_retraction_matches_the_corpus_base() -> None:
-    graph = parse_event(load("receiver-lifecycle/retraction.json"), CFG)
-    assert graph.kind == "retraction"
-    assert [t.value for t in graph.targets] == [PPUL]
+@pytest.mark.parametrize("alias", sorted(RECEIVER_BUNDLES))
+def test_receiver_lifecycle_bundles_parse_with_their_record_versions(alias: str) -> None:
+    pinned = RECEIVER_BUNDLES[alias]
+    raw = (GROVE / "receiver-lifecycle" / pinned["path"]).read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == pinned["sha256"]
+    graph = parse_event(json.loads(raw), CFG)
+    if graph.kind == "active":
+        assert sorted(r.key for r in graph.records) == sorted(
+            (v["system"], v["value"]) for v in pinned["recordVersions"]
+        )
 
 
 def test_pending_logical_derived_from_is_not_resolved() -> None:
-    graph = parse_event(load("receiver-lifecycle/pending.json"), CFG)
-    (observation,) = graph.outputs
+    graph = parse_event(load("receiver-lifecycle/resources/pending.json"), CFG)
+    (observation,) = outputs(graph)
     (derived,) = observation["derivedFrom"]
     assert "reference" not in derived
     assert graph.resolve(derived, {"QuestionnaireResponse"}) is None
@@ -268,18 +238,17 @@ def test_pending_logical_derived_from_is_not_resolved() -> None:
 @pytest.mark.parametrize(("name", "versions"), [("source-event.json", {"1"}), ("context-two-studies.json", {"1", "3"})])
 def test_study_attribution_resolves_the_protocol_chain(name: str, versions: set[str]) -> None:
     graph = parse_event(load(f"study-attribution/{name}"), CFG)
-    (observation,) = graph.outputs
     found = set()
-    for ext in observation["extension"]:
-        if ext["url"] == WORKFLOW_RESEARCH_STUDY:
-            study = graph.resolve(ext["valueReference"], {"ResearchStudy"})
-            assert study is not None
-            for protocol in study["protocol"]:
-                plan = graph.resolve(protocol, {"PlanDefinition"})
-                assert plan is not None
-                found.add(plan["version"])
+    for observation in outputs(graph):
+        for ext in observation["extension"]:
+            if ext["url"] == WORKFLOW_RESEARCH_STUDY:
+                study = graph.resolve(ext["valueReference"], {"ResearchStudy"})
+                assert study is not None
+                for protocol in study["protocol"]:
+                    plan = graph.resolve(protocol, {"PlanDefinition"})
+                    assert plan is not None
+                    found.add(plan["version"])
     assert found == versions
-    assert [r["resourceType"] for r in graph.entries.values()].count("ResearchSubject") == len(versions)
 
 
 def test_control_observation_is_not_a_bundle() -> None:
@@ -294,83 +263,116 @@ def test_non_bundle_elements_are_rejected(element: Any) -> None:
 # Negative corpus
 
 STRUCTURAL = {
-    "missing-entry-node-key": "grove_entry_key",
-    "tampered-entry-node-digest": "grove_entry_key",
-    "misnumbered-entry-node-ordinal": "grove_entry_key",
-    "repeated-entry-key": "grove_entry_key",
-    "lower-priority-entry-key": "grove_entry_key",
-    "non-canonical-entry-node-key": "grove_entry_key",
+    "missing-entry-key": "grove_entry_key",
     "non-deterministic-full-url": "grove_full_url",
     "unresolved-internal-reference": "grove_unresolved_reference",
-    "wrong-subject-target-type": "grove_reference_target_type",
-    "questionnaire-response-subject-wrong-target": "grove_reference_target_type",
-    "false-reference-declared-type": "grove_reference_type",
-    "mixed-literal-logical-patient-reference": "grove_reference_shape",
-    "untyped-logical-patient-reference": "grove_reference_shape",
-    "questionnaire-response-subject-reserved-system": "grove_reference_shape",
-    "questionnaire-response-subject-grove-role": "grove_reference_shape",
-    "non-canonical-event-identity": "grove_event_identity",
-    "event-identifier-with-two-roles": "grove_event_identity",
-    "both-exchange-profiles-claimed": "grove_bundle_profile",
-    "empty-entry-list": "grove_empty_bundle",
-    "repeated-identifier-role-coding": "grove_identifier_role",
-    "identity-system-changes-role": "grove_identifier_role",
-    "clear-source-record-identity": "bad_grove_identity",
-    "repeated-source-record-identifier": "duplicate_grove_identity",
     "missing-source-output-identity": "missing_grove_identity",
-    "missing-transform-provenance": "grove_lifecycle",
-    "ambiguous-active-lifecycle-coding": "grove_lifecycle",
-    "contradictory-retraction-lifecycle-coding": "grove_lifecycle",
-    "retraction-with-transform-activity": "grove_lifecycle",
-    "unadmitted-condition-resource": "grove_entry_resource_type",
-    "unadmitted-device-metric-resource": "grove_entry_resource_type",
-    "contained-resource-prohibited": "grove_contained",
-    "active-event-without-output": "grove_no_output",
-    "transform-provenance-without-target": "grove_provenance_targets",
-    "transform-literal-source-entity": "grove_source_entity",
-    "retraction-additional-source-entity": "grove_source_entity",
-    "unprofiled-active-observation": "grove_profile",
-    "unprofiled-active-device": "grove_profile",
-    "unprofiled-active-provenance": "grove_profile",
-    "disconnected-supporting-patient": "grove_disconnected",
+    "identity-system-changes-role": "grove_identifier_role",
+    # Without a Provenance no record unit exists, so every entry is disconnected.
+    "missing-transform-provenance": "grove_disconnected",
     "retraction-literal-target": "grove_retraction_literal_target",
     "retraction-unknown-target-role": "grove_retraction_target_role",
     "retraction-clear-target-identity": "bad_grove_identity",
     "retraction-copied-clinical-resource": "grove_retraction_clinical_copy",
+    "ambiguous-active-lifecycle-coding": "grove_lifecycle",
+    "contradictory-retraction-lifecycle-coding": "grove_lifecycle",
+    "unprofiled-active-observation": "grove_profile",
+    "wrong-subject-target-type": "grove_reference_target_type",
+    "false-reference-declared-type": "grove_reference_type",
+    "transform-literal-source-entity": "grove_source_entity",
     "retraction-role-target-type-mismatch": "grove_retraction_role_type",
+    "retraction-additional-source-entity": "grove_source_entity",
+    "mixed-literal-logical-patient-reference": "grove_reference_shape",
+    "untyped-logical-patient-reference": "grove_reference_shape",
+    "unadmitted-condition-resource": "grove_entry_resource_type",
+    "adapter-only-output-without-adapter-profile": "grove_profile",
+    "contained-resource-prohibited": "grove_contained",
+    "unadmitted-device-metric-resource": "grove_entry_resource_type",
+    "unprofiled-active-document-reference": "grove_profile",
+    "unprofiled-active-device": "grove_profile",
+    "unprofiled-active-provenance": "grove_profile",
+    "questionnaire-response-subject-wrong-target": "grove_reference_target_type",
+    "questionnaire-response-subject-reserved-system": "grove_reference_shape",
+    "questionnaire-response-subject-grove-role": "grove_reference_shape",
+    "disconnected-supporting-patient": "grove_disconnected",
     "retraction-native-identifier-uses-grove-role": "grove_retraction_native_identifier",
+    "both-exchange-profiles-claimed": "grove_bundle_profile",
+    "empty-entry-list": "grove_empty_bundle",
+    "grove-typed-bundle-identifier": "grove_bundle_identifier",
+    "non-grove-typed-bundle-identifier": "grove_bundle_identifier",
+    "repeated-entry-key": "grove_entry_key",
+    "lower-priority-entry-key": "grove_entry_key",
+    "non-canonical-record-version-key": "bad_grove_identity",
+    "repeated-identifier-role-coding": "grove_identifier_role",
+    "clear-source-record-identity": "bad_grove_identity",
+    "repeated-source-record-identifier": "duplicate_grove_identity",
+    # An output-less or non-output-targeting Provenance leaves the untargeted output outside every record unit.
+    "record-without-output": "grove_disconnected",
+    "provenance-targets-non-output": "grove_disconnected",
+    "retraction-with-transform-activity": "grove_lifecycle",
     "retraction-without-target": "grove_retraction_no_target",
     "repeated-retraction-target": "grove_retraction_duplicate_target",
+    "source-record-target-retraction-typed-target": "grove_retraction_source_record_target",
+    "source-record-target-retraction-with-exact-target": "grove_retraction_source_record_target",
+    "source-record-target-retraction-names-another-record": "grove_retraction_source_record_target",
+    "source-record-target-retraction-output-identifier-role": "grove_retraction_source_record_target",
+    "shared-node-without-content-snapshot": "grove_entry_key",
+    "record-version-role": "grove_entry_key",
+    "record-version-extension-missing": "grove_record_version",
+    "record-version-extension-mismatch": "grove_record_version",
+    "record-version-extension-on-retraction": "grove_record_version",
+    "context-snapshot-extension-missing": "grove_context_snapshot",
+    # The extension no longer equals the entry key, which was selected from it.
+    "context-snapshot-extension-mismatch": "grove_entry_key",
+    "context-snapshot-extension-on-observation": "grove_context_snapshot",
+    "output-targeted-twice": "grove_provenance_targets",
+    "output-repeated-in-one-provenance": "grove_provenance_targets",
+    "output-never-targeted": "grove_disconnected",
+    "output-of-another-source-record": "grove_source_record_mismatch",
+    "patient-with-a-medical-record-number": "grove_patient_pseudonym",
+    "cross-record-literal-reference": "grove_cross_record_reference",
+    "literal-reference-to-another-records-provenance": "grove_cross_record_reference",
+    "shared-node-literal-reference-to-a-provenance": "grove_cross_record_reference",
+    "retraction-literal-reference-to-a-provenance": "grove_cross_record_reference",
+    "two-versions-of-one-source-record": "grove_duplicate_source_record",
+    "mixed-record-kinds": "grove_lifecycle",
+    "duplicate-retraction-key": "grove_duplicate_source_record",
+    "mixed-subjects": "grove_mixed_subjects",
+    "device-snapshot-retraction-target-role": "grove_retraction_target_role",
+    "retraction-device-in-no-record-unit": "grove_disconnected",
 }
 
-# Cases the spec assigns to the HealthKit projection or to content rules. None means parse_event accepts the event.
-NOT_STRUCTURAL: dict[str, str | None] = {
+# Cases parse_event accepts: content rules, adapter claims the HealthKit layer checks, and digests only the producer key
+# can recompute (catalog/exchange-protocol.json#recordVersion.receiverRule).
+NOT_STRUCTURAL = {
     # Fixed quantity unit is a measurement-content rule; the projection drops the row as non-fatal bad_unit.
-    "wrong-heart-rate-unit": None,
-    # A SensorKit conversion Provenance is an admitted profile; the HealthKit layer rejects it as grove_not_healthkit.
-    "adapter-provenance-without-adapter-output": None,
-    # A Health Connect conversion Provenance is an admitted profile; the HealthKit layer rejects it as grove_not_healthkit.
-    "health-connect-provenance-without-data-origin": None,
-    # Source-type markers are adapter claims; the HealthKit layer rejects the Mobile Provenance as grove_not_healthkit.
-    "source-marker-on-source-neutral-output": None,
-    # Attachment integrity is a sensor-recording-document rule; the HealthKit layer rejects it as grove_not_healthkit.
-    "tampered-embedded-recording-hash": None,
-    # The recording-format registry is a sensor-recording-document rule; rejected as grove_not_healthkit.
-    "unregistered-recording-format": None,
-    # Listed as HealthKit-only, but the adapter-only output profile claim is enforced structurally.
-    "adapter-only-output-without-adapter-profile": "grove_profile",
-    # Listed as HealthKit-only, but every active output must claim a profile structurally.
-    "unprofiled-active-document-reference": "grove_profile",
+    "wrong-heart-rate-unit",
+    # Adapter, sensor and Health Connect claims; the HealthKit layer rejects these as grove_not_healthkit.
+    "adapter-provenance-without-adapter-output",
+    "source-marker-on-source-neutral-output",
+    "health-connect-provenance-without-data-origin",
+    "tampered-embedded-recording-hash",
+    "unregistered-recording-format",
+    # Keyed digests over content.
+    "tampered-patient-snapshot",
+    "tampered-device-snapshot",
+    "tampered-questionnaire-response-snapshot",
+    "record-version-digest-mismatch",
+    "decimal-lexeme-changes-record-version",
+    "retraction-key-mismatch",
+    # Canonical JSON matters only for recomputing those digests.
+    "non-ascii-member-name",
 }
 
 
 def test_corpus_is_fully_classified() -> None:
-    assert len(CASES) == 55
-    assert STRUCTURAL.keys() | NOT_STRUCTURAL.keys() == CASES.keys()
-    assert not STRUCTURAL.keys() & NOT_STRUCTURAL.keys()
+    assert len(CASES) == 87
+    assert STRUCTURAL.keys() | NOT_STRUCTURAL == CASES.keys()
+    assert not STRUCTURAL.keys() & NOT_STRUCTURAL
 
 
-@pytest.mark.parametrize("case_id", sorted(CASES))
+# 72 and 72.0 differ only as JSON lexemes, which a parsed document cannot show.
+@pytest.mark.parametrize("case_id", sorted(CASES.keys() - {"decimal-lexeme-changes-record-version"}))
 def test_corpus_patch_changes_its_base(case_id: str) -> None:
     case = CASES[case_id]
     assert apply_patch(BASES[case["base"]], case["patch"]) != BASES[case["base"]]
@@ -385,12 +387,7 @@ def test_corpus_case_fails_with_its_reason(case_id: str) -> None:
 @pytest.mark.parametrize("case_id", sorted(NOT_STRUCTURAL))
 def test_corpus_case_outside_the_envelope(case_id: str) -> None:
     case = CASES[case_id]
-    bundle = apply_patch(BASES[case["base"]], case["patch"])
-    expected = NOT_STRUCTURAL[case_id]
-    if expected is None:
-        assert parse_event(bundle, CFG).kind == "active"
-    else:
-        assert reason(bundle) == expected
+    assert parse_event(apply_patch(BASES[case["base"]], case["patch"]), CFG)
 
 
 # Retraction recognition
@@ -403,8 +400,8 @@ def test_foreign_retracted_coding_does_not_make_an_active_event_a_retraction() -
     )
     graph = parse_event(bundle, CFG)
     assert graph.kind == "active"
-    assert len(graph.outputs) == 1
-    assert graph.targets == []
+    assert len(outputs(graph)) == 2
+    assert targets(graph) == []
 
 
 def test_grove_retracted_coding_on_an_active_event_is_fatal() -> None:
@@ -450,45 +447,19 @@ def test_retraction_provenance_must_claim_the_retraction_profile() -> None:
     assert reason(bundle) == "grove_profile"
 
 
-def test_retraction_provenance_must_use_the_retraction_node_role() -> None:
+def test_retraction_provenance_is_keyed_by_its_record_retraction() -> None:
     bundle = retraction()
-    rekey(bundle, 0, "conversion-provenance")
+    for entry in bundle["entry"][:2]:
+        entry["extension"][0]["valueIdentifier"]["type"]["coding"][0]["code"] = "record-version"
     assert reason(bundle) == "grove_entry_key"
 
 
-def test_active_provenance_must_use_the_conversion_node_role() -> None:
-    bundle = active()
-    rekey(bundle, 3, "retraction-provenance")
-    assert reason(bundle) == "grove_entry_key"
-
-
-def test_entry_node_role_must_fit_the_resource() -> None:
-    bundle = active()
-    rekey(bundle, 4, "plan-definition")
-    assert reason(bundle) == "grove_entry_key"
-
-
-def device_snapshot_target(value: str = "v0:test-key:1:JUZooa4NZX-rlMn9-NC8W078xzEuUO9X3Xo1mgk0Vac") -> dict:
-    return {
-        "extension": [{"url": TARGET_ROLE_EXT, "valueCode": "device-snapshot"}],
-        "type": "Device",
-        "identifier": {
-            "type": {"coding": [{"system": ROLE_SYSTEM, "code": "device-snapshot"}]},
-            "system": f"{NS}/grove-device-snapshot-v0/test-key/1",
-            "value": value,
-        },
-    }
-
-
-def test_every_retraction_target_is_extracted() -> None:
-    bundle = retraction()
-    bundle["entry"][0]["resource"]["target"].append(device_snapshot_target())
-    graph = parse_event(bundle, CFG)
-    assert [(t.role, t.resource_type, t.identifier_role) for t in graph.targets] == [
-        ("primary-output", "Observation", "source-output"),
-        ("device-snapshot", "Device", "device-snapshot"),
-    ]
-    assert graph.targets[1].native_system is None and graph.targets[1].native_value is None
+def test_every_record_of_a_retraction_is_extracted() -> None:
+    graph = parse_event(RETRACTION, CFG)
+    assert [(t.role, t.resource_type, t.identifier_role) for t in targets(graph)] == [
+        ("primary-output", "Observation", "source-output")
+    ] * 2
+    assert len({r.source_record for r in graph.records}) == 2
 
 
 @pytest.mark.parametrize(
@@ -500,7 +471,7 @@ def test_every_retraction_target_is_extracted() -> None:
             lambda t: t["identifier"]["type"]["coding"].__setitem__(
                 0, {"system": ROLE_SYSTEM, "code": "device-snapshot"}
             ),
-            "grove_retraction_role_type",
+            "grove_identifier_role",  # the other record still uses that system for source-output
         ),
         (
             lambda t: t["identifier"]["type"]["coding"].append({"system": ROLE_SYSTEM, "code": "source-output"}),
@@ -531,25 +502,27 @@ def test_retraction_target_rules(mutate: Any, expected: str) -> None:
 def test_child_output_target_is_accepted() -> None:
     bundle = retraction()
     bundle["entry"][0]["resource"]["target"][0]["extension"][0]["valueCode"] = "child-output"
-    assert parse_event(bundle, CFG).targets[0].role == "child-output"
+    assert parse_event(bundle, CFG).records[0].targets[0].role == "child-output"
 
 
 # Envelope rules beyond the corpus
 
 
 def test_mhc_deployment_root_rejects_fixture_identities() -> None:
-    cfg = EventConfig(
-        "https://myheartcounts.stanford.edu/fhir", (("store", 1), ("test-key", 1)), CFG.participant_system
-    )
+    cfg = EventConfig("https://myheartcounts.stanford.edu/fhir", CFG.participant_system)
     assert reason(ACTIVE, cfg) == "foreign_identity"
     assert reason(RETRACTION, cfg) == "foreign_identity"
 
 
-@pytest.mark.parametrize("namespaces", [(), (("store", 1),), (("test-key", 2),)])
-def test_unaccepted_namespace_is_foreign(namespaces: tuple) -> None:
-    cfg = EventConfig(CFG.deployment_root, namespaces, CFG.participant_system)
-    assert reason(ACTIVE, cfg) == "foreign_identity"
-    assert reason(RETRACTION, cfg) == "foreign_identity"
+@pytest.mark.parametrize("key_id", ["s1QrjbQyQ", "store", "test-key"])
+def test_any_key_id_is_accepted_under_its_own_system(key_id: str) -> None:
+    value = f"v0:{key_id}:1:" + "A" * 43
+    identifier = {"system": f"{NS}/grove-source-output-v0/{key_id}/1", "value": value}
+    assert event._opaque(identifier, "source-output", CFG, "x") == (identifier["system"], value)
+    identifier["system"] = f"{NS}/grove-source-output-v0/other-key/1"
+    with pytest.raises(GroveError) as err:
+        event._opaque(identifier, "source-output", CFG, "x")
+    assert err.value.reason == "foreign_identity"
 
 
 def test_identity_system_must_name_role_key_and_epoch() -> None:
@@ -564,10 +537,10 @@ def test_resource_identifiers_carry_only_opaque_roles() -> None:
     assert reason(bundle) == "grove_identifier_role"
 
 
-def test_event_identity_system_is_deployment_scoped() -> None:
+def test_untyped_bundle_identifier_is_accepted() -> None:
     bundle = active()
-    bundle["identifier"]["system"] = "https://other.example.org/fhir/NamingSystem/grove-event-v0"
-    assert reason(bundle) == "foreign_identity"
+    bundle["identifier"] = {"system": "https://study.example.org/upload", "value": "upload-1"}
+    assert parse_event(bundle, CFG).kind == "active"
 
 
 @pytest.mark.parametrize(
@@ -577,7 +550,6 @@ def test_event_identity_system_is_deployment_scoped() -> None:
         (lambda b: b.pop("timestamp"), "grove_bundle_shape"),
         (lambda b: b["meta"].update(profile=[]), "grove_bundle_profile"),
         (lambda b: b.pop("entry"), "grove_empty_bundle"),
-        (lambda b: b.pop("identifier"), "grove_event_identity"),
         (lambda b: b["entry"][0].update(request={"method": "POST", "url": "Patient"}), "grove_entry_shape"),
         (lambda b: b["entry"][0].pop("resource"), "grove_entry_shape"),
         (lambda b: b["entry"][0].update(extension=b["entry"][0]["extension"] * 2), "grove_entry_key"),
@@ -626,8 +598,13 @@ def test_outputs_share_the_provenance_source_record() -> None:
 
 
 def test_logical_device_assembler_is_accepted_without_resolution() -> None:
-    graph = parse_event(RETRACTION, CFG)
-    who = graph.provenance["agent"][0]["who"]
+    bundle = retraction()
+    bundle["entry"][0]["resource"]["agent"][0]["who"] = {
+        "type": "Device",
+        "identifier": {"system": "https://study.example.org/fhir/apps", "value": "app-1"},
+    }
+    graph = parse_event(bundle, CFG)
+    who = graph.records[0].provenance["agent"][0]["who"]
     assert graph.resolve(who, {"Device"}) is None
 
 
@@ -652,7 +629,7 @@ MIXED_IDENTIFIER = {"system": "https://x.example/ids", "value": "1"}
     [
         lambda r: r[3]["entity"][0].update(agent=[{"who": {"reference": DEVICE_URL, "identifier": MIXED_IDENTIFIER}}]),
         lambda r: r[3]["agent"][0]["who"].update(identifier=MIXED_IDENTIFIER),
-        lambda r: r[2]["performer"][0].update(identifier=MIXED_IDENTIFIER),
+        lambda r: r[2].update(performer=[{"reference": DEVICE_URL, "identifier": MIXED_IDENTIFIER}]),
         lambda r: r[2]["identifier"][0].update(assigner={"reference": PATIENT_URL, "identifier": MIXED_IDENTIFIER}),
     ],
     ids=["entity-agent", "assembler", "performer", "identifier-assigner"],
@@ -709,7 +686,7 @@ def test_healthkit_untyped_identifier_only_medication_reference_is_accepted() ->
         "effectivePeriod": {"start": "2026-08-20T21:07:12-07:00", "end": "2026-08-20T21:07:12-07:00"},
     }
     graph = parse_event(bundle, CFG)
-    assert [o["resourceType"] for o in graph.outputs] == ["MedicationAdministration"]
+    assert [o["resourceType"] for o in graph.records[0].outputs] == ["MedicationAdministration"]
 
 
 def test_health_connect_identifier_only_enterer_is_accepted() -> None:
@@ -779,7 +756,7 @@ def graph() -> EventGraph:
 
 
 def test_resolve_literal_and_logical(graph: EventGraph) -> None:
-    observation = graph.outputs[0]
+    observation = graph.records[0].outputs[0]
     assert graph.resolve(observation["subject"], {"Patient"}) is graph.entries[PATIENT_URL]
     assert graph.resolve(None, {"Patient"}) is None
     logical = {"type": "Patient", "identifier": {"system": CFG.participant_system, "value": "participant-001"}}
@@ -866,5 +843,4 @@ def test_grove_error_is_a_value_error_with_a_reason() -> None:
 def test_reasons_match_the_module() -> None:
     source = Path(event.__file__).read_text()
     assert set(re.findall(r'GroveError\(\s*"([a-z_]+)"', source)) == REASONS
-    used = set(STRUCTURAL.values()) | {r for r in NOT_STRUCTURAL.values() if r}
-    assert used <= REASONS
+    assert set(STRUCTURAL.values()) <= REASONS

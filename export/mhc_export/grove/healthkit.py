@@ -19,7 +19,7 @@ import re
 from typing import Any
 
 from mhc_export.config import GroveSettings
-from mhc_export.grove.event import EventGraph, GroveError, RetractionTarget
+from mhc_export.grove.event import EventGraph, GroveError
 from mhc_export.grove.view import Device, ObservationView, SourceRevision, _grove_identifiers, _parse_grove
 from mhc_export.identity.grove_ids import IdentityError, canonical_uuid
 from mhc_export.transform.specs import TypeSpec
@@ -28,6 +28,7 @@ HK_CONVERSION_PROVENANCE = (
     "https://grovealliance.org/fhir/healthkit/StructureDefinition/healthkit-conversion-provenance"
 )
 HK_SOURCE_TYPE = "https://grovealliance.org/fhir/healthkit/StructureDefinition/healthkit-source-type"
+HK_SOURCE_REVISION = "https://grovealliance.org/fhir/healthkit/StructureDefinition/healthkit-source-revision"
 RECORDING_DEVICE = "https://grovealliance.org/fhir/mobile/StructureDefinition/grove-recording-device"
 APPLICATION_DEVICES = {
     "https://grovealliance.org/fhir/healthkit/StructureDefinition/healthkit-application-device",
@@ -45,7 +46,6 @@ RECORDING_METHOD_SYSTEM = "https://grovealliance.org/fhir/mobile/CodeSystem/grov
 RECORDING_METHODS = {"manual-entry", "actively-recorded", "automatically-recorded"}
 GROVE_ROLE_SYSTEM = "https://grovealliance.org/fhir/mobile/CodeSystem/grove-identifier-role"
 INTEGER = re.compile(r"0|[1-9][0-9]*")
-OBSERVATION_TARGET_ROLES = {"primary-output", "child-output"}
 REASONS = frozenset(
     {
         "grove_not_healthkit",
@@ -118,8 +118,8 @@ def _recording_device(graph: EventGraph, observation: dict, warnings: list[str])
     )
 
 
-def _converter(graph: EventGraph) -> tuple[str | None, str | None]:
-    assemblers = _agent(graph.provenance, "assembler")
+def _converter(graph: EventGraph, provenance: dict) -> tuple[str | None, str | None]:
+    assemblers = _agent(provenance, "assembler")
     if len(assemblers) != 1:
         raise GroveError("grove_provenance_agent", "a conversion Provenance needs exactly one assembler")
     app = graph.resolve(assemblers[0].get("who"), {"Device"})
@@ -128,10 +128,20 @@ def _converter(graph: EventGraph) -> tuple[str | None, str | None]:
     return _version(app, MDC, "531975"), _version(app, APP_VERSION_TYPE, "build")
 
 
-def _source_author(graph: EventGraph) -> SourceRevision | None:
-    entities = graph.provenance.get("entity") or []
+def _source_author(graph: EventGraph, provenance: dict) -> SourceRevision | None:
+    entities = provenance.get("entity") or []
     if not entities:
         return None
+    # Samples MHC did not write carry their HKSourceRevision on the source entity instead of an author agent.
+    for ext in _extensions(entities[0], HK_SOURCE_REVISION):
+        members = {_url(m.get("url")): m.get("valueString") for m in ext.get("extension") or [] if isinstance(m, dict)}
+        text = {k: v for k, v in members.items() if isinstance(v, str)}
+        return SourceRevision(
+            bundle_identifier=text.get("sourceBundleIdentifier"),
+            version=text.get("version"),
+            product_type=text.get("productType"),
+            os_version=text.get("operatingSystemVersion"),
+        )
     for author in _agent(entities[0], "author"):
         device = graph.resolve(author.get("who"), {"Device"})
         if device is None or HK_APPLICATION_DEVICE not in _profiles(device):
@@ -217,66 +227,71 @@ def _native_uuid(observation: dict, settings: GroveSettings) -> str:
 def views_from_event(
     graph: EventGraph, *, uid: str, spec: TypeSpec, settings: GroveSettings, warnings: list[str]
 ) -> list[ObservationView]:
-    """One ObservationView per output of an active event, with every adapter claim checked."""
-    if _profiles(graph.provenance) != [HK_CONVERSION_PROVENANCE]:
-        raise GroveError("grove_not_healthkit", "the conversion Provenance is not the HealthKit adapter's")
-    if not graph.provenance.get("recorded"):
-        raise GroveError("grove_provenance_recorded", "the conversion Provenance has no recorded instant")
-    app_version, app_build = _converter(graph)
-    source = _source_author(graph)
+    """One ObservationView per output of every record of an active Bundle, with every adapter claim checked."""
     views: list[ObservationView] = []
-    for output in graph.outputs:
-        if output.get("resourceType") != "Observation":
-            raise GroveError("grove_unexpected_output", f"{output.get('resourceType')} outputs are not exported")
-        markers = _extensions(output, HK_SOURCE_TYPE)
-        if not markers:
-            raise GroveError("grove_missing_source_type", "the observation carries no healthkit-source-type")
-        if len(markers) != 1 or markers[0].get("valueCode") != spec.sample_type:
-            raise GroveError(
-                "grove_source_type_mismatch", f"{markers[0].get('valueCode')} in a {spec.sample_type} object"
+    for record in graph.records:
+        provenance = record.provenance
+        if _profiles(provenance) != [HK_CONVERSION_PROVENANCE]:
+            raise GroveError("grove_not_healthkit", "the conversion Provenance is not the HealthKit adapter's")
+        if not provenance.get("recorded"):
+            raise GroveError("grove_provenance_recorded", "the conversion Provenance has no recorded instant")
+        app_version, app_build = _converter(graph, provenance)
+        source = _source_author(graph, provenance)
+        for output in record.outputs:
+            if output.get("resourceType") != "Observation":
+                raise GroveError("grove_unexpected_output", f"{output.get('resourceType')} outputs are not exported")
+            markers = _extensions(output, HK_SOURCE_TYPE)
+            if not markers:
+                raise GroveError("grove_missing_source_type", "the observation carries no healthkit-source-type")
+            if len(markers) != 1 or markers[0].get("valueCode") != spec.sample_type:
+                raise GroveError(
+                    "grove_source_type_mismatch", f"{markers[0].get('valueCode')} in a {spec.sample_type} object"
+                )
+            if spec.code and not _has_coding(output.get("code"), *spec.code):
+                raise GroveError("grove_code_mismatch", f"the observation is not coded {spec.code[0]}|{spec.code[1]}")
+            if not _profiles(output):
+                raise GroveError("grove_output_profile", "the observation claims no profile")
+            identifiers, duplicates = _grove_identifiers(output)
+            if identifiers.get("source-record") != record.source_record:
+                raise GroveError(
+                    "grove_source_record_mismatch", "the observation's source record differs from its record's"
+                )
+            _check_subject(graph, output, uid, settings)
+            base = _parse_grove(output, "Observation", identifiers, duplicates)
+            views.append(
+                dataclasses.replace(
+                    base,
+                    native_uuid=_native_uuid(output, settings),
+                    device=_recording_device(graph, output, warnings),
+                    source=source,
+                    app_version=app_version,
+                    app_build=app_build,
+                    study_revision=_study_revision(graph, output, settings, warnings),
+                    recording_method=_recording_method(output),
+                    recorded=str(provenance["recorded"]),
+                )
             )
-        if spec.code and not _has_coding(output.get("code"), *spec.code):
-            raise GroveError("grove_code_mismatch", f"the observation is not coded {spec.code[0]}|{spec.code[1]}")
-        if not _profiles(output):
-            raise GroveError("grove_output_profile", "the observation claims no profile")
-        identifiers, duplicates = _grove_identifiers(output)
-        if identifiers.get("source-record") != graph.source_record:
-            raise GroveError("grove_source_record_mismatch", "the observation's source record differs from the event's")
-        _check_subject(graph, output, uid, settings)
-        base = _parse_grove(output, "Observation", identifiers, duplicates)
-        views.append(
-            dataclasses.replace(
-                base,
-                native_uuid=_native_uuid(output, settings),
-                device=_recording_device(graph, output, warnings),
-                source=source,
-                app_version=app_version,
-                app_build=app_build,
-                study_revision=_study_revision(graph, output, settings, warnings),
-                recording_method=_recording_method(output),
-                recorded=str(graph.provenance["recorded"]),
-            )
-        )
     return views
 
 
 def retracted_natives(graph: EventGraph, settings: GroveSettings) -> tuple[list[str], int]:
-    """HealthKit record ids named by a retraction's Observation targets, and the number of other targets ignored.
+    """HealthKit record ids of the records a retraction Bundle retracts, and the number of targets naming none.
 
-    The export addresses samples by its own identity minted from the HealthKit record id, so each Observation target
-    must disclose that id in its native-identifier extension; the producer's opaque value is validated by
-    parse_event but cannot be mapped to the export identity on its own."""
+    A retraction addresses its whole source record and its targets are informative. The export addresses samples by
+    its own identity minted from the HealthKit record id, so every record must disclose that id on a target, as the
+    app does on each source-record or output target; the producer's opaque values alone cannot be mapped."""
     natives: list[str] = []
     ignored = 0
-    for target in graph.targets:
-        if target.role not in OBSERVATION_TARGET_ROLES or target.resource_type != "Observation":
-            ignored += 1
-            continue
-        natives.append(_target_native(target, settings))
+    for record in graph.records:
+        found = [
+            _canonical_native(t.native_value)
+            for t in record.targets
+            if t.native_system == settings.native_record_system and t.native_value
+        ]
+        if not found:
+            raise GroveError(
+                "grove_retraction_unmapped", "a retracted record does not disclose its HealthKit record id"
+            )
+        natives.extend(found)
+        ignored += len(record.targets) - len(found)
     return natives, ignored
-
-
-def _target_native(target: RetractionTarget, settings: GroveSettings) -> str:
-    if target.native_system != settings.native_record_system or not target.native_value:
-        raise GroveError("grove_retraction_unmapped", "a retraction target does not disclose its HealthKit record id")
-    return _canonical_native(target.native_value)

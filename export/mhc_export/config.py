@@ -26,8 +26,6 @@ DEFAULT_SCOPE_SYSTEM = "https://myheartcounts.stanford.edu/fhir/NamingSystem/hea
 DEFAULT_PARTICIPANT_SYSTEM = "https://myheartcounts.stanford.edu/fhir/identifiers/participant"
 DEFAULT_NATIVE_RECORD_SYSTEM = "https://myheartcounts.stanford.edu/fhir/identifiers/healthkit-record"
 DEFAULT_STUDY_PROTOCOL = "https://myheartcounts.stanford.edu/fhir/PlanDefinition/5d464372-c9a3-4018-a789-47149d934bfc"
-# MHC iOS mints its Grove identities on the device under key id "store", epoch 1
-DEFAULT_PRODUCER_NAMESPACES: tuple[tuple[str, int], ...] = (("store", 1),)
 
 
 @dataclass(frozen=True)
@@ -37,21 +35,14 @@ class GroveSettings:
     match across devices, reinstalls and migrated legacy records."""
 
     deployment_root: str = DEFAULT_DEPLOYMENT_ROOT
-    producer_namespaces: tuple[tuple[str, int], ...] = DEFAULT_PRODUCER_NAMESPACES
     participant_system: str = DEFAULT_PARTICIPANT_SYSTEM
     native_record_system: str = DEFAULT_NATIVE_RECORD_SYSTEM
     study_protocol: str = DEFAULT_STUDY_PROTOCOL
     accept_legacy: bool = False
 
-    def __post_init__(self) -> None:
-        for key_id, epoch in self.producer_namespaces:
-            if not key_id or epoch < 1:
-                raise IdentityError(f"invalid producer namespace {key_id}:{epoch}")
-
     def describe(self) -> dict[str, object]:
         return {
             "deployment_root": self.deployment_root,
-            "producer_namespaces": [f"{k}:{e}" for k, e in self.producer_namespaces],
             "participant_system": self.participant_system,
             "native_record_system": self.native_record_system,
             "study_protocol": self.study_protocol,
