@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 
 Scheduled, repeatable export of the collected HealthKit records into pseudonymized, schema-enforced Parquet for research. Version 1 covers HealthKit records only; SensorKit streams, questionnaires and custom sample types belong to separate pipelines. Source data is never modified. Every stage is idempotent, so a run can be paused, killed or redone without loss or duplication.
 
-The data contract for every record is the [Grove FHIR standard](https://github.com/SchmiedmayerLab/grove-fhir): identities, retractions, units and time rules follow it. The pipeline reads the Grove exchange events the app writes after the Grove migration. The current upload shape is read only with `--accept-legacy`, which upgrades it in memory so the output can be shaped and tested on dev data before the migration.
+The data contract for every record is the [Grove FHIR standard](https://github.com/SchmiedmayerLab/grove-fhir): identities, retractions, units and time rules follow it. The pipeline reads the Grove exchange Bundles the app writes from its Grove release on (grove-fhir 0.9.0). Uploads from earlier app versions, and their copies in the Grove bucket, are read with `--accept-legacy`, which upgrades them in memory; they stay in their original shape, so a sample uploaded both ways keeps one id.
 
 ## How it works
 
@@ -38,26 +38,26 @@ The source is the bucket only. Firestore is read at plan time for the user docum
 
 ### Grove input
 
-Each object is a JSON array of Grove exchange Bundles. Every Bundle must pass two checks, and any failure fails the unit with a stable reason:
+Each object holds one Grove exchange Bundle (a JSON object), or a JSON array of Bundles. A Bundle carries one or more records of one kind for one participant. Every Bundle must pass two checks, and any failure fails the unit with a stable reason:
 
-- **Exchange protocol.** Profiles, the event identity, entry keys and full URLs, references, the single lifecycle Provenance, and opaque identities under an accepted producer namespace, as pinned in grove-fhir.
+- **Exchange protocol.** Profiles, entry keys and full URLs, record versions, references and record boundaries, one conversion or retraction Provenance per record, and opaque identity systems under the deployment root, as pinned in grove-fhir.
 - **HealthKit adapter.** The HealthKit conversion profile, a source type equal to the unit's type, the type's clinical code, the participant of the object, and exactly one disclosed HealthKit record id per Observation.
 
-The app mints its Grove identities with its own key (namespace `store:1`; `--producer-namespace KEY_ID:EPOCH` replaces the list). The export checks those identities but does not publish them. `sample_id` and `source_record_id` are minted with the export key from the disclosed HealthKit record id, so a sample keeps one id across devices, reinstalls and the migration of legacy uploads. `writer_record_id` is the app's writer identity, passed through.
+The app mints its Grove identities with its own per-participant key, so any key id and epoch is accepted under the deployment root. The export checks those identities but does not publish them. `sample_id` and `source_record_id` are minted with the export key from the disclosed HealthKit record id, so a sample keeps one id across devices, reinstalls and the migration of legacy uploads. `writer_record_id` is the app's writer identity, passed through.
 
-Retraction events name the retracted Observation and disclose its HealthKit record id; the export maps it to its own sample id and adds it to the ledger. Deletion objects may hold retraction events or the legacy CSV lists, never an active event. The run report counts Grove retractions separately as `grove_retractions`.
+A retraction addresses a whole source record; every retracted record must disclose its HealthKit record id on a target, which the export maps to its own sample id and adds to the ledger. Deletion objects may hold retraction Bundles or the legacy CSV lists, never an active Bundle. The run report counts Grove retractions separately as `grove_retractions`.
 
-Category values are read from the measurement's result code system, which the registry records per type; an event without exactly one coding in that system fails. The descriptor columns come from fixed places in the event. Device columns come from the recording Device, and the source bundle hash and version from the source app's author Device. App version and build come from the assembler Device, and the study revision from the version of the study's PlanDefinition. `converted_at` is the conversion Provenance's recorded instant.
+Category values are read from the measurement's result code system, which the registry records per type; an event without exactly one coding in that system fails. The descriptor columns come from fixed places in the event. Device columns come from the recording Device, and the source bundle hash and version from the source app's author Device, or from the `healthkit-source-revision` extension when the source has no author. App version and build come from the assembler Device, and the study revision from the version of the study's PlanDefinition. `converted_at` is the conversion Provenance's recorded instant.
 
-`--accept-legacy` also reads pre-Grove resources and is refused with `--production`. A Grove-shaped resource outside an exchange Bundle is never accepted. The Grove settings of a run are recorded in its report and lake summary.
+`--accept-legacy` also reads pre-Grove resources, in production too. A Grove-shaped resource outside an exchange Bundle is never accepted. Event Bundles from TestFlight builds before grove-fhir 0.8.0 are skipped and counted as `grove_pre_record_exchange` warnings. The Grove settings of a run are recorded in its report and lake summary.
 
 ### Run envelope and eligibility
 
-`plan` fixes what a run covers in `run.json`, next to the manifest in the private state location: the batch window, whether the window was applied, any participant or type scope, the manifest digest, the eligibility result, and the registry and package versions. Every later phase verifies it: `work` refuses a manifest that changed after planning, `validate` checks that the report, manifest and envelope belong together, and `promote` takes the batch bounds from the envelope instead of a flag.
+`plan` fixes what a run covers in `run.json`, next to the manifest in the private state location: the sources it listed (`--source` repeats, for the legacy and the Grove bucket), the objects it does not read counted by kind, the batch window, whether the window was applied, any participant or type scope, the manifest digest, the eligibility result, and the registry and package versions. Every later phase verifies it: `work` refuses a manifest that changed after planning, `validate` checks that the report, manifest and envelope belong together, and `promote` takes the batch bounds from the envelope instead of a flag.
 
 - **Contiguity.** `plan --lake` starts the window where the lake's committed run ended, and `promote` refuses a run that does not start exactly there. A failed or skipped month is therefore never silently passed over. `plan` refuses a batch end in the future, because uploads created after the listing would fall behind the watermark.
 - **Scope.** A plan with `--uid` or `--sample-type` is scoped and never promotes. A `gs://` lake additionally requires an applied window, a batch end, checked eligibility, and the same source as its committed run.
-- **Production.** `promote --production` also checks what the run recorded rather than the flags of one command. It requires a Secret Manager key, the Firestore participant lookup and eligibility, no legacy input, a whole source bucket and at least one unit.
+- **Production.** `promote --production` also checks what the run recorded rather than the flags of one command. It requires a Secret Manager key, the Firestore participant lookup and eligibility, whole source buckets, the same buckets the lake was built from, and at least one unit.
 - **Versions.** The envelope records the package version and digests of the registry and coverage files, and `work` refuses to run with different ones. Workers sharing a run must also agree on a non-secret check value of the key.
 - **Eligibility.** Users without an account document, with `toBeDeleted`, or with `hasWithdrawnFromStudy` are excluded at plan time, as is every user listed in the `exportExclusions` collection with a scope of `*`, `healthkit` or `healthkit/<sample type>` (reason `excluded`; see `docs/export-exclusions.md`); the envelope records how many users and units were excluded per reason. A plan in which no listed user has an account document fails, since that points to the wrong project or missing permissions. Rows already published for a participant who withdraws later stay in the lake until participant-level retraction exists.
 
@@ -119,7 +119,7 @@ uv run mhc-export inspect /out/staging/r2026-10 --show HKQuantityTypeIdentifierH
 Against GCS, one command per phase:
 
 ```sh
-uv run mhc-export plan --source gs://source-bucket --manifest gs://state/runs/r2026-10/manifest.jsonl --run-id r2026-10 \
+uv run mhc-export plan --source gs://legacy-bucket --source gs://grove-bucket --manifest gs://state/runs/r2026-10/manifest.jsonl --run-id r2026-10 \
     --lake gs://lake --batch-end 2026-10-01T00:00:00Z --project my-project
 # on every worker VM, in parallel
 uv run mhc-export work --manifest gs://state/runs/r2026-10/manifest.jsonl --state gs://state --run-id r2026-10 \
@@ -177,5 +177,5 @@ Known limits of this version: the VM orchestration (instance group, scheduler, o
 ```sh
 uv run ruff check . && uv run ruff format --check .
 uv run pytest -q
-uv run python scripts/gen_registry.py /path/to/grove-fhir   # refresh mhc_export/schemas/healthkit-types.json
+# refresh mhc_export/schemas/healthkit-types.json from a grove-fhir release: see scripts/README.md
 ```
