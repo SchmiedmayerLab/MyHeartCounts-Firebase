@@ -12,6 +12,7 @@ import os
 import socket
 import sys
 import time
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -171,7 +172,7 @@ def cmd_run_local(args: argparse.Namespace) -> int:
         scoped=filtered,
         uids=uids,
         types=types,
-        source=str(args.source),
+        source=[str(args.source)],
         manifest_bytes=manifest_bytes,
         unit_count=len(units),
         eligibility=eligibility,
@@ -434,16 +435,23 @@ def cmd_plan(args: argparse.Namespace) -> int:
     batch_start = args.batch_start
     if args.lake:
         batch_start = _watermark_end(_read_watermark(args.lake, args.project))
-    store = store_for(args.source, project=args.project)
+    sources = sorted(set(args.source))
+    if len({s.startswith("gs://") for s in sources}) > 1:
+        raise SystemExit("--source must be all gs:// locations or all local directories")
+    if any(a != b and b.startswith(a.rstrip("/") + "/") for a in sources for b in sources):
+        raise SystemExit("one --source lies inside another: its objects would be planned twice")
+    store = store_for(sources[0], project=args.project)
     uids = set(args.uid) if args.uid else None
     types = set(args.sample_type) if args.sample_type else None
+    skipped: Counter[str] = Counter()
     planned = plan_units(
-        store.list(args.source),
+        (info for source in sources for info in store.list(source)),
         uids=uids,
         sample_types=types,
         batch_start=batch_start,
         batch_end=args.batch_end,
         max_unit_bytes=args.max_unit_bytes,
+        skipped=skipped,
     )
     units, eligibility = _apply_eligibility(planned, args.eligibility, args.user_flags, args.project)
     listed_users = len({u.uid for u in planned})
@@ -461,7 +469,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
         scoped=bool(uids or types),
         uids=uids,
         types=types,
-        source=args.source,
+        source=sources,
+        skipped=skipped,
         manifest_bytes=manifest_bytes,
         unit_count=len(units),
         eligibility=eligibility,
@@ -471,10 +480,12 @@ def cmd_plan(args: argparse.Namespace) -> int:
     write_uri(envelope_uri, envelope.model_dump_json(indent=1).encode(), overwrite=args.force, project=args.project)
     total_bytes = sum(u.expected_bytes for u in units)
     excluded = ", ".join(f"{n} {reason}" for reason, n in eligibility.excluded_users.items()) or "none"
+    not_read = ", ".join(f"{n} {reason}" for reason, n in sorted(skipped.items())) or "none"
     print(
         f"planned {len(units)} units, {sum(len(u.objects) for u in units)} objects, {total_bytes / 1e9:.2f} GB "
         f"for [{batch_start.isoformat() if batch_start else 'start'}, "
-        f"{args.batch_end.isoformat() if args.batch_end else 'open'}); excluded users: {excluded}"
+        f"{args.batch_end.isoformat() if args.batch_end else 'open'}); excluded users: {excluded}; "
+        f"objects not read: {not_read}"
     )
     print(f"manifest: {args.manifest}\nenvelope: {envelope_uri}")
     return 0
@@ -514,10 +525,11 @@ def _make_envelope(
     scoped: bool,
     uids: set[str] | None,
     types: set[str] | None,
-    source: str,
+    source: list[str],
     manifest_bytes: bytes,
     unit_count: int,
     eligibility: Eligibility,
+    skipped: Counter[str] | None = None,
 ) -> RunEnvelope:
     registry = default_registry()
     return RunEnvelope(
@@ -529,6 +541,7 @@ def _make_envelope(
         scope_uid_count=len(uids) if uids else None,
         scope_sample_types=sorted(types) if types else None,
         source=source,
+        skipped_objects=dict(sorted((skipped or {}).items())),
         manifest_sha256=manifest_sha256(manifest_bytes),
         unit_count=unit_count,
         eligibility=eligibility,
@@ -797,13 +810,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--production",
         action="store_true",
         help="also require the recorded run to be a production run: Secret Manager key, Firestore participants "
-        "and eligibility, a whole source bucket, at least one unit",
+        "and eligibility, whole source buckets, at least one unit",
     )
     p.add_argument("--project")
     p.set_defaults(func=cmd_promote)
 
     p = sub.add_parser("plan", help="list a source, apply eligibility and write the manifest and run envelope")
-    p.add_argument("--source", required=True, help="gs://bucket/prefix or a local directory")
+    p.add_argument(
+        "--source",
+        action="append",
+        required=True,
+        help="gs://bucket/prefix or a local directory; repeatable, e.g. the legacy bucket and the Grove bucket",
+    )
     p.add_argument(
         "--manifest", required=True, help="where to write manifest.jsonl (gs:// or local); run.json goes next to it"
     )

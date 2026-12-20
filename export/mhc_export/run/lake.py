@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from mhc_export.io.blobstore import BlobConflict, BlobStore
 
@@ -54,7 +54,12 @@ class CurrentPointer(BaseModel):
     rows: int
     committed_at: datetime
     previous_dataset: str | None = None
-    source: str | None = None  # what the committed run's plan listed
+    source: list[str] | None = None  # what the committed run's plan listed
+
+    @field_validator("source", mode="before")
+    @classmethod
+    def _sources(cls, value: object) -> object:
+        return [value] if isinstance(value, str) else value  # pointers committed before several sources
 
 
 def join(prefix: str, *parts: str) -> str:

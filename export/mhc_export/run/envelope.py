@@ -15,7 +15,7 @@ import json
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 ENVELOPE_NAME = "run.json"
 
@@ -34,7 +34,8 @@ class RunEnvelope(BaseModel):
     scoped: bool
     scope_uid_count: int | None = None
     scope_sample_types: list[str] | None = None
-    source: str
+    source: list[str]
+    skipped_objects: dict[str, int] = Field(default_factory=dict)
     manifest_sha256: str
     unit_count: int
     eligibility: Eligibility
@@ -44,6 +45,11 @@ class RunEnvelope(BaseModel):
     created_at: datetime
     registry_sha256: str = ""
     coverage_sha256: str = ""
+
+    @field_validator("source", mode="before")
+    @classmethod
+    def _sources(cls, value: object) -> object:
+        return [value] if isinstance(value, str) else value  # envelopes planned before several sources
 
 
 def manifest_sha256(manifest_bytes: bytes) -> str:

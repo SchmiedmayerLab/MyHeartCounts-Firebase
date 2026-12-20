@@ -140,8 +140,8 @@ def production_run_problems(envelope: RunEnvelope, run_report: dict) -> list[str
         problems.append("the workers recorded no Grove settings")
     if envelope.eligibility.source != "firestore":
         problems.append("eligibility was not read from Firestore at plan time")
-    if not BUCKET_ROOT.fullmatch(envelope.source):
-        problems.append(f"the plan listed {envelope.source}, not a whole source bucket")
+    if not envelope.source or not all(BUCKET_ROOT.fullmatch(s) for s in envelope.source):
+        problems.append(f"the plan listed {', '.join(envelope.source)}, not whole source buckets")
     if envelope.unit_count == 0:
         problems.append("an empty run never moves a production watermark")
     return problems
@@ -207,8 +207,10 @@ def promote_run(
     gap = contiguity_problem(envelope, pointer.model_dump(mode="json") if pointer else None)
     if gap:
         raise PromoteConflict(f"runs must be contiguous: {gap}")
-    if production_lake and pointer is not None and pointer.source and pointer.source != envelope.source:
-        raise PromoteConflict(f"the run listed {envelope.source}, but the lake was built from {pointer.source}")
+    if production_lake and pointer is not None and pointer.source and set(pointer.source) != set(envelope.source):
+        raise PromoteConflict(
+            f"the run listed {', '.join(envelope.source)}, but the lake was built from {', '.join(pointer.source)}"
+        )
     base = pointer.dataset_sha256 if pointer else None
     if validation.get("base_dataset_sha256") != base:
         raise PromoteConflict("the lake changed since this run was compacted and validated; compact and validate again")

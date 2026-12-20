@@ -309,3 +309,19 @@ def test_cli_records_grove_settings(tmp_path: Path) -> None:
     report = json.loads((tmp_path / "out" / "runs" / "r1" / "report.json").read_text())
     assert report["report"]["grove"]["accept_legacy"] is True
     assert report["report"]["totals"]["rows_out"] == 1
+
+
+def test_plan_reads_several_sources_and_counts_what_it_skips(tmp_path: Path) -> None:
+    legacy, grove = tmp_path / "legacy", tmp_path / "grove"
+    _write(legacy, "historicalHealthSamples", "aa01", [pre_grove_heart_rate(id=native(1))])
+    _write(grove, "liveHealthSamples", "aa02", [hk_event(UID, native(2))])
+    (grove / "users" / UID / "clinical.zip").write_bytes(b"PK")
+    manifest = tmp_path / "plan" / "manifest.jsonl"
+    argv = ["plan", "--source", str(grove), "--source", str(legacy), "--manifest", str(manifest), "--run-id", "r1"]
+    assert main([*argv, "--eligibility", "none"]) == 0
+    envelope = json.loads((manifest.parent / "run.json").read_text())
+    assert envelope["source"] == sorted([str(grove), str(legacy)]) and envelope["skipped_objects"] == {"zip": 1}
+    (unit,) = [json.loads(line) for line in manifest.read_text().splitlines()]
+    assert len(unit["objects"]) == 2
+    with pytest.raises(SystemExit, match="inside another"):
+        main([*argv, "--source", str(grove / "users"), "--force"])

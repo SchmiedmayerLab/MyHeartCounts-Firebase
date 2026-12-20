@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from datetime import datetime
 
@@ -71,6 +71,17 @@ def classify(info: ObjectInfo) -> tuple[str, str, SourceObject] | None:
     return None
 
 
+def skip_reason(uri: str) -> str:
+    """Why classify leaves an object out, for the plan's counts: ZIP archives (clinical records, SensorKit),
+    sample CSVs, or anything else."""
+    name = uri.rsplit("/", 1)[-1].removesuffix(".zstd")
+    if name.endswith(".zip"):
+        return "zip"
+    if name.endswith(".csv"):
+        return "csv_samples"
+    return "other"
+
+
 def plan_units(
     objects: Iterable[ObjectInfo],
     *,
@@ -79,6 +90,7 @@ def plan_units(
     batch_start: datetime | None = None,
     batch_end: datetime | None = None,
     max_unit_bytes: int | None = None,
+    skipped: Counter[str] | None = None,
 ) -> list[Unit]:
     """Units of one user and type; a unit above max_unit_bytes of input is split into shards of whole objects.
     Shards are safe because compaction deduplicates and applies the run's whole retraction ledger across them."""
@@ -86,6 +98,8 @@ def plan_units(
     for info in objects:
         hit = classify(info)
         if hit is None:
+            if skipped is not None:
+                skipped[skip_reason(info.uri)] += 1
             continue
         uid, sample_type, obj = hit
         if uids is not None and uid not in uids:
