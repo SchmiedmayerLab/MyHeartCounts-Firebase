@@ -102,7 +102,7 @@ def _add_grove_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--accept-legacy",
         action="store_true",
-        help="also read pre-Grove resources (current dev data); refused with --production",
+        help="also read pre-Grove resources: 4.0.x uploads and their copies until they are migrated",
     )
 
 
@@ -114,8 +114,6 @@ def _parse_namespace(item: str, flag: str) -> tuple[str, int]:
 
 
 def _grove_settings(args: argparse.Namespace) -> GroveSettings:
-    if args.production and args.accept_legacy:
-        raise SystemExit("--accept-legacy is not allowed with --production: production reads migrated Grove data only")
     return GroveSettings(accept_legacy=args.accept_legacy)
 
 
@@ -799,7 +797,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--production",
         action="store_true",
         help="also require the recorded run to be a production run: Secret Manager key, Firestore participants "
-        "and eligibility, no legacy input, a whole source bucket, at least one unit",
+        "and eligibility, a whole source bucket, at least one unit",
     )
     p.add_argument("--project")
     p.set_defaults(func=cmd_promote)

@@ -136,8 +136,8 @@ def production_run_problems(envelope: RunEnvelope, run_report: dict) -> list[str
         problems.append("the key id is missing or 'local'")
     if summary.get("participants_source") != "firestore":
         problems.append("participant ids did not come from the Firestore lookup")
-    if grove.get("accept_legacy") is not False:
-        problems.append("the workers read legacy resources or recorded no Grove settings")
+    if "accept_legacy" not in grove:
+        problems.append("the workers recorded no Grove settings")
     if envelope.eligibility.source != "firestore":
         problems.append("eligibility was not read from Firestore at plan time")
     if not BUCKET_ROOT.fullmatch(envelope.source):

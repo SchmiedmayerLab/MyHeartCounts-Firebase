@@ -98,7 +98,10 @@ def test_production_promotion_checks_what_the_run_recorded(tmp_path: Path) -> No
         }
     }
     env = _envelope(source="gs://mhc-source/users/abc", eligibility=Eligibility(source="file"), unit_count=0)
-    assert len(production_run_problems(env, dev)) == 7
+    assert len(production_run_problems(env, dev)) == 6  # reading legacy copies is allowed in production
+    assert production_run_problems(_envelope(), {"report": {**PRODUCTION_REPORT["report"], "grove": {}}}) == [
+        "the workers recorded no Grove settings"
+    ]
     with pytest.raises(PromoteConflict, match="gs:// lake"):
         promote_run(
             tmp_path,
