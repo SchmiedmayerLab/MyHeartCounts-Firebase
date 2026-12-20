@@ -163,6 +163,11 @@ def process_unit(unit: Unit, deps: Deps) -> UnitResult:
                         element, obj.upload_kind, unit.uid, spec, deps.grove, event_cfg, warnings
                     )
                 except GroveError as exc:
+                    if exc.reason == "grove_pre_record_exchange":
+                        # only TestFlight builds wrote these; they are counted, not exported
+                        log.warning("skipped %s: %s", obj.uri, exc.message)
+                        warnings[exc.reason] += 1
+                        continue
                     _fatal(deps, fatal, exc.reason, f"{obj.uri}@{obj.generation}: {exc.message}")
                     continue
                 retracted_natives.update(natives)

@@ -17,6 +17,7 @@ import zstandard
 
 from mhc_export.cli import main
 from mhc_export.config import GroveSettings, IdentityConfig
+from mhc_export.grove.event import ROLE_SYSTEM
 from mhc_export.identity.grove_ids import GroveKey
 from mhc_export.identity.participants import LocalParticipantLookup
 from mhc_export.io.blobstore import LocalBlobStore, RoutedStore
@@ -309,6 +310,19 @@ def test_cli_records_grove_settings(tmp_path: Path) -> None:
     report = json.loads((tmp_path / "out" / "runs" / "r1" / "report.json").read_text())
     assert report["report"]["grove"]["accept_legacy"] is True
     assert report["report"]["totals"]["rows_out"] == 1
+
+
+def test_a_pre_record_exchange_bundle_is_counted_and_skipped(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    old = hk_event(UID, native(2))
+    old["identifier"] = {
+        "type": {"coding": [{"system": ROLE_SYSTEM, "code": "event"}]},
+        "system": "https://myheartcounts.stanford.edu/fhir/NamingSystem/grove-event-v0",
+        "value": "e0:1f5c58aa-6ec6-4e79-a682-829a9debd3f5:1",
+    }
+    _write(src, "liveHealthSamples", "aa01", [hk_event(UID, native(1)), old])
+    _, _, result = _process(tmp_path, src)
+    assert result.rows_out == 1 and not result.fatal and result.warnings == {"grove_pre_record_exchange": 1}
 
 
 def test_plan_reads_several_sources_and_counts_what_it_skips(tmp_path: Path) -> None:

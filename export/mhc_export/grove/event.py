@@ -154,6 +154,7 @@ REASONS = frozenset(
         "grove_bundle_profile",
         "grove_bundle_shape",
         "grove_bundle_identifier",
+        "grove_pre_record_exchange",
         "grove_empty_bundle",
         "grove_entry_shape",
         "grove_entry_resource_type",
@@ -284,6 +285,8 @@ def parse_event(bundle: dict, cfg: EventConfig) -> EventGraph:
     if bundle.get("type") != "collection" or not _text(bundle.get("timestamp")):
         raise GroveError("grove_bundle_shape", "an exchange Bundle is a collection with a timestamp")
     if "identifier" in bundle and (not isinstance(bundle["identifier"], dict) or "type" in bundle["identifier"]):
+        if isinstance(bundle["identifier"], dict) and _roles(bundle["identifier"]) == ["event"]:
+            raise GroveError("grove_pre_record_exchange", "an event Bundle from a build before grove-fhir 0.8.0")
         raise GroveError("grove_bundle_identifier", "Bundle.identifier is an untyped transport id")
     _check_system_roles(bundle)
     entries = bundle.get("entry")
