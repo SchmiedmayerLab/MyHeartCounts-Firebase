@@ -12,6 +12,7 @@ on:
 jobs:
   update-versions:
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
       actions: write
@@ -34,12 +35,12 @@ jobs:
           persist-credentials: false
 
       - name: Update root package.json
-        uses: BellCubeDev/update-package-version-by-release-tag@v2
+        uses: BellCubeDev/update-package-version-by-release-tag@1f8aff46e596cd4f81166e8e437e5a117cab20bc # v2
         with:
           package-json-path: "./package.json"
 
       - name: Update functions package.json
-        uses: BellCubeDev/update-package-version-by-release-tag@v2
+        uses: BellCubeDev/update-package-version-by-release-tag@1f8aff46e596cd4f81166e8e437e5a117cab20bc # v2
         with:
           package-json-path: "./functions/package.json"
 
@@ -55,18 +56,14 @@ jobs:
           git add package.json functions/package.json
           git diff --staged --quiet || git commit -m "chore: update version to ${TAG_NAME}"
 
-      - name: Push changes
-        uses: ad-m/github-push-action@master
-        with:
-          github_token: ${{ steps.app-token.outputs.token }}
-          branch: ${{ github.event.release.target_commitish }}
-
-      - name: Update release tag to version-bumped commit
+      - name: Push version commit and update release tag
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG_NAME: ${{ github.event.release.tag_name }}
+          TARGET_COMMITISH: ${{ github.event.release.target_commitish }}
         run: |
           gh auth setup-git
+          git push origin "HEAD:refs/heads/$TARGET_COMMITISH"
           NEW_SHA=$(git rev-parse HEAD)
           git tag -f "$TAG_NAME" "$NEW_SHA"
           git push -f origin "$TAG_NAME"
