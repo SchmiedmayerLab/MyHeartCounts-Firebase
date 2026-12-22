@@ -12,7 +12,6 @@ export const setupMockFirebase = (): MockFirebase => {
   stub(admin, "auth").get(() => () => result.auth);
   stub(admin, "firestore").get(() => () => result.firestore);
   stub(admin, "messaging").get(() => () => result.messaging);
-  stub(admin, "storage").get(() => () => result.storage);
   return result;
 };
 

@@ -45,7 +45,6 @@ export class DefaultServiceFactory implements ServiceFactory {
 
   private readonly auth = new Lazy(() => admin.auth());
   private readonly firestore = new Lazy(() => admin.firestore());
-  private readonly storage = new Lazy(() => admin.storage());
 
   // Properties - Database Layer
 
@@ -56,12 +55,7 @@ export class DefaultServiceFactory implements ServiceFactory {
   // Properties - Services
 
   private readonly debugDataService = new Lazy(
-    () =>
-      new DebugDataService(
-        this.auth.value,
-        this.databaseService.value,
-        this.storage.value,
-      ),
+    () => new DebugDataService(this.auth.value, this.databaseService.value),
   );
 
   private readonly questionnaireResponseService = new Lazy(

@@ -3,7 +3,6 @@
 // SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
 // SPDX-License-Identifier: MIT
 
-import http from "http";
 import { expect } from "chai";
 import admin from "firebase-admin";
 import { type DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
@@ -62,14 +61,12 @@ export class EmulatorTestEnvironment {
 
   readonly auth = admin.auth();
   readonly firestore = admin.firestore();
-  readonly storage = admin.storage();
+  readonly storage: admin.storage.Storage = admin.storage();
 
   readonly collections = new CollectionsService(this.firestore);
   readonly factory: ServiceFactory;
 
   private readonly wrapper = firebaseFunctionsTest();
-
-  private areTriggersEnabled = true;
 
   // Constructor
 
@@ -184,30 +181,5 @@ export class EmulatorTestEnvironment {
       },
       data: () => undefined,
     };
-  }
-
-  private async post(url: string, data: object) {
-    return new Promise((resolve, reject) => {
-      const request = http.request(
-        url,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-        },
-        (response) => {
-          if (response.statusCode === undefined) {
-            reject(new Error("statusCode=undefined"));
-            return;
-          } else if (response.statusCode < 200 || response.statusCode >= 300) {
-            reject(new Error(`statusCode=${response.statusCode}`));
-            return;
-          }
-          response.on("end", resolve);
-        },
-      );
-      request.on("error", reject);
-      request.write(JSON.stringify(data));
-      request.end();
-    });
   }
 }
