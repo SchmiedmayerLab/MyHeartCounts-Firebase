@@ -8,7 +8,6 @@ import { logger } from "firebase-functions";
 import {
   Score,
   type FHIRQuestionnaireResponse,
-  type FHIRObservation,
   mhcSampleTypeCollection,
   MhcSampleTypeCode,
 } from "../../models/index.js";
@@ -96,8 +95,6 @@ export class NicotineScoringQuestionnaireResponseService extends QuestionnaireRe
       const score = this.calculateScore(response.content);
       if (score === null) return false;
 
-      const _previousScore = await this.getLatestScore(userId);
-
       // Store FHIR observation
       await this.storeFHIRObservation(userId, response.id, score);
 
@@ -155,41 +152,6 @@ export class NicotineScoringQuestionnaireResponseService extends QuestionnaireRe
       );
       return null;
     }
-  }
-
-  private async getLatestScore(
-    userId: string,
-  ): Promise<Document<Score> | undefined> {
-    const collectionName = mhcSampleTypeCollection(
-      MhcSampleTypeCode.nicotineExposure,
-    );
-    const result = await this.databaseService.getQuery<FHIRObservation>(
-      (collections) =>
-        collections
-          .userHealthObservations(userId, collectionName)
-          .orderBy("effectiveDateTime", "desc")
-          .limit(1),
-    );
-
-    const latestObservation = result.at(0);
-    if (!latestObservation) return undefined;
-
-    // Convert FHIR observation back to Score
-    const score = this.observationToScore(latestObservation.content);
-    return {
-      id: latestObservation.id,
-      content: score,
-      path: latestObservation.path,
-      lastUpdate: latestObservation.lastUpdate,
-    };
-  }
-
-  private observationToScore(observation: FHIRObservation): Score {
-    return new Score({
-      overallScore: observation.valueQuantity?.value ?? 0,
-      date: observation.effectiveDateTime ?? new Date(),
-      domainScores: {},
-    });
   }
 
   private async storeFHIRObservation(

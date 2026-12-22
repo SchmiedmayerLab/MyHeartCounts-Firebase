@@ -141,8 +141,6 @@ describe("DietScoringQuestionnaireResponseService", () => {
     it("should return false for non-matching questionnaire IDs", async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
       const mockDatabaseService = {} as any;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-      const _mockMessageService = {} as any;
       const mockCalculator = new DietScoreCalculator();
 
       const service = new DietScoringQuestionnaireResponseService({
@@ -178,8 +176,6 @@ describe("DietScoringQuestionnaireResponseService", () => {
         runTransaction: () => Promise.resolve(),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-      const _mockMessageService = {} as any;
       const mockCalculator = new DietScoreCalculator();
 
       const service = new DietScoringQuestionnaireResponseService({

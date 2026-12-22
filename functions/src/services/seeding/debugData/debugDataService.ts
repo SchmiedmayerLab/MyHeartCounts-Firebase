@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 
 import { type Auth } from "firebase-admin/auth";
-import { type Storage } from "firebase-admin/storage";
 import { logger } from "firebase-functions";
 import {
   type CustomSeedingOptions,
@@ -17,16 +16,14 @@ export class DebugDataService extends SeedingService {
   // Properties
 
   private readonly auth: Auth;
-  private readonly storage: Storage;
   private readonly databaseService: DatabaseService;
 
   // Constructor
 
-  constructor(auth: Auth, databaseService: DatabaseService, storage: Storage) {
+  constructor(auth: Auth, databaseService: DatabaseService) {
     super({ useIndicesAsKeys: true });
     this.auth = auth;
     this.databaseService = databaseService;
-    this.storage = storage;
   }
 
   // Methods

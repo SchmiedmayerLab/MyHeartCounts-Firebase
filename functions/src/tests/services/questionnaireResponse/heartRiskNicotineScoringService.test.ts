@@ -16,7 +16,6 @@ describe("HeartRiskNicotineScoringQuestionnaireResponseService", () => {
   describe("handle method", () => {
     it("should return false for non-matching questionnaire IDs", async () => {
       const mockDatabaseService = {} as any;
-      const _mockMessageService = {} as any;
 
       const service = new HeartRiskNicotineScoringQuestionnaireResponseService({
         databaseService: mockDatabaseService,
@@ -45,7 +44,6 @@ describe("HeartRiskNicotineScoringQuestionnaireResponseService", () => {
       const mockDatabaseService = {
         runTransaction: () => Promise.resolve(),
       } as any;
-      const _mockMessageService = {} as any;
 
       const service = new HeartRiskNicotineScoringQuestionnaireResponseService({
         databaseService: mockDatabaseService,
@@ -86,7 +84,6 @@ describe("HeartRiskNicotineScoringQuestionnaireResponseService", () => {
 
     it("should return false when no smoking status is found", async () => {
       const mockDatabaseService = {} as any;
-      const _mockMessageService = {} as any;
 
       const service = new HeartRiskNicotineScoringQuestionnaireResponseService({
         databaseService: mockDatabaseService,
@@ -119,7 +116,6 @@ describe("HeartRiskNicotineScoringQuestionnaireResponseService", () => {
 
     it("should return false when smoking question is missing", async () => {
       const mockDatabaseService = {} as any;
-      const _mockMessageService = {} as any;
 
       const service = new HeartRiskNicotineScoringQuestionnaireResponseService({
         databaseService: mockDatabaseService,
@@ -161,7 +157,6 @@ describe("HeartRiskNicotineScoringQuestionnaireResponseService", () => {
       const mockDatabaseService = {
         runTransaction: () => Promise.reject(new Error("Database error")),
       } as any;
-      const _mockMessageService = {} as any;
 
       const service = new HeartRiskNicotineScoringQuestionnaireResponseService({
         databaseService: mockDatabaseService,
@@ -206,7 +201,6 @@ describe("HeartRiskNicotineScoringQuestionnaireResponseService", () => {
       const mockDatabaseService = {
         runTransaction: () => Promise.resolve(),
       } as any;
-      const _mockMessageService = {} as any;
 
       const service = new HeartRiskNicotineScoringQuestionnaireResponseService({
         databaseService: mockDatabaseService,

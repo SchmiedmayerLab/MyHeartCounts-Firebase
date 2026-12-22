@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 
 import { type z } from "zod";
-import { type Lazy } from "./lazy.js";
 
 export class SchemaConverter<Schema extends z.ZodTypeAny, Encoded> {
   // Properties
@@ -26,11 +25,3 @@ export class SchemaConverter<Schema extends z.ZodTypeAny, Encoded> {
     this.encode = input.encode;
   }
 }
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
-export type InferEncoded<Input> =
-  Input extends SchemaConverter<any, any> ? ReturnType<Input["encode"]>
-  : Input extends Lazy<SchemaConverter<any, any>> ?
-    ReturnType<Input["value"]["encode"]>
-  : never;
-/* eslint-enable @typescript-eslint/no-explicit-any */

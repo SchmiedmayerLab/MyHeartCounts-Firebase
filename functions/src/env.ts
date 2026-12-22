@@ -53,10 +53,6 @@ export const getFeedbackSenderEmail = (): string => feedbackSenderEmail.value();
 export const getFeedbackCoordinatorEmail = (): string =>
   feedbackCoordinatorEmail.value();
 
-export const smtpUsernameParam: ReturnType<typeof defineSecret> = smtpUsername;
-
-export const smtpPasswordParam: ReturnType<typeof defineSecret> = smtpPassword;
-
 export const feedbackEmailSecretParams: Array<ReturnType<typeof defineSecret>> =
   [
     smtpHost,

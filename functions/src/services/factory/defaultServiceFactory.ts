@@ -28,7 +28,6 @@ import {
   Who5ScoringQuestionnaireResponseService,
 } from "../questionnaireResponse/who5ScoringService.js";
 import { DebugDataService } from "../seeding/debugData/debugDataService.js";
-import { StaticDataService } from "../seeding/staticData/staticDataService.js";
 import { LegacyObservationStatsService } from "../stats/legacyObservationStatsService.js";
 import {
   TriggerServiceImpl,
@@ -45,7 +44,6 @@ export class DefaultServiceFactory implements ServiceFactory {
 
   private readonly auth = new Lazy(() => admin.auth());
   private readonly firestore = new Lazy(() => admin.firestore());
-  private readonly storage = new Lazy(() => admin.storage());
 
   // Properties - Database Layer
 
@@ -56,12 +54,7 @@ export class DefaultServiceFactory implements ServiceFactory {
   // Properties - Services
 
   private readonly debugDataService = new Lazy(
-    () =>
-      new DebugDataService(
-        this.auth.value,
-        this.databaseService.value,
-        this.storage.value,
-      ),
+    () => new DebugDataService(this.auth.value, this.databaseService.value),
   );
 
   private readonly questionnaireResponseService = new Lazy(
@@ -104,10 +97,6 @@ export class DefaultServiceFactory implements ServiceFactory {
       }),
   );
 
-  private readonly staticDataService = new Lazy(
-    () => new StaticDataService(this.databaseService.value),
-  );
-
   private readonly triggerService = new Lazy(
     () => new TriggerServiceImpl(this),
   );
@@ -130,10 +119,6 @@ export class DefaultServiceFactory implements ServiceFactory {
 
   debugData(): DebugDataService {
     return this.debugDataService.value;
-  }
-
-  staticData(): StaticDataService {
-    return this.staticDataService.value;
   }
 
   // Methods - Questionnaires

@@ -3,8 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
 // SPDX-License-Identifier: MIT
 
-import crypto from "crypto";
-import { type ListUsersResult, type UserRecord } from "firebase-admin/auth";
+import { type UserRecord } from "firebase-admin/auth";
 
 export class MockAuth {
   collections: Record<string, UserRecord | undefined> = {};
@@ -75,42 +74,5 @@ export class MockAuth {
       toJSON: () => ({}),
     };
     this.collections[userId] = updatedUser;
-  }
-
-  // eslint-disable-next-line @typescript-eslint/require-await
-  async listUsers(): Promise<ListUsersResult> {
-    const users: UserRecord[] = Object.values(this.collections).filter(
-      (user): user is UserRecord => user !== undefined,
-    );
-
-    return {
-      users,
-      pageToken: undefined,
-    };
-  }
-
-  createUser(props: {
-    email?: string;
-    password?: string;
-    displayName?: string;
-  }): UserRecord {
-    const uid = "user-" + crypto.randomBytes(8).toString("hex");
-    const user: UserRecord = {
-      uid,
-      email: props.email ?? "user@example.com",
-      emailVerified: true,
-      displayName: props.displayName ?? "Test User",
-      disabled: false,
-      metadata: {
-        creationTime: new Date().toISOString(),
-        lastSignInTime: new Date().toISOString(),
-        toJSON: () => ({}),
-      },
-      providerData: [],
-      toJSON: () => ({}),
-    };
-
-    this.collections[uid] = user;
-    return user;
   }
 }

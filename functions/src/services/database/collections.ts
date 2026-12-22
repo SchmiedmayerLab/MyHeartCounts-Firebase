@@ -6,7 +6,6 @@
 import { type Firestore } from "firebase-admin/firestore";
 import {
   fhirObservationConverter,
-  fhirQuestionnaireConverter,
   fhirQuestionnaireResponseConverter,
   userConverter,
 } from "../../models/index.js";
@@ -24,12 +23,6 @@ export class CollectionsService {
   }
 
   // Methods
-
-  get questionnaires() {
-    return this.firestore
-      .collection("questionnaires")
-      .withConverter(new DatabaseConverter(fhirQuestionnaireConverter.value));
-  }
 
   get users() {
     return this.firestore
