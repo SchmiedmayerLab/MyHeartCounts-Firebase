@@ -123,7 +123,7 @@ The iOS app uploads HealthKit and SensorKit data to a separate data collection b
 
 1. Link the bucket to Firebase: Firebase console, Storage, import an existing Google Cloud Storage bucket.
 2. Map it as the `datacollection` storage target in [.firebaserc](.firebaserc) with `firebase target:apply storage datacollection <bucket> --project <project-id>`, and commit the updated `.firebaserc`. The deployment workflow then deploys its rules with every deployment to that project (staging on pushes to `main`, production on releases); otherwise use `npm run deploy:datacollection-rules -- --project <project-id>`.
-3. Set `DATA_COLLECTION_BUCKET` in `functions/.env.<project-id>`, so that account deletion also removes the participant's files from it.
+3. Set `DATA_COLLECTION_BUCKET` in `functions/.env.<project-id>`, for the functions that work with this bucket.
 
 ## Development
 
@@ -527,40 +527,6 @@ flowchart TD
     style O fill:#ffe1e1
     style Q fill:#ffe1f5
     style S fill:#d3d3d3
-```
-
-#### Delete Account Function
-
-```mermaid
-flowchart TD
-    A[User calls markAccountForDeletion] --> B{User authenticated?}
-    B -->|No| C[Throw unauthenticated error]
-    B -->|Yes| D[Extract userId from auth.uid]
-
-    D --> E[userService.getUser]
-    E --> F{User document exists?}
-    F -->|No| G[Throw not-found error]
-    F -->|Yes| H{User already disabled?}
-
-    H -->|Yes| I[Throw failed-precondition error]
-    H -->|No| J[Update user document]
-    J -->|Set fields| K[toBeDeleted: true, markedForDeletionAt: timestamp]
-
-    K -->|Write to| L[users/USER-ID]
-    L --> M[Return success response]
-    M -->|Fields| N[success: true, markedAt: ISO timestamp]
-
-    C --> O[End - Error thrown]
-    G --> O
-    I --> O
-    N --> P[End - Account marked]
-
-    style A fill:#e1f5ff
-    style D fill:#fff4e1
-    style E fill:#ffe1f5
-    style J fill:#f5e1ff
-    style L fill:#ffe1e1
-    style P fill:#d3d3d3
 ```
 
 #### Bulk Deletion of Samples Function

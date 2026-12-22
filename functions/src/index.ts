@@ -55,10 +55,8 @@ export * from "./functions/deleteHealthSamples.js";
 // Storage finalize triggers do NOT fire retroactively, so right after re-enabling
 // we MUST run scripts/backfillArchivedLiveHealthSamples.ts to drain the backlog.
 // export * from "./functions/onArchivedLiveHealthSampleUploaded.js";
-export * from "./functions/markAccountForDeletion.js";
 export * from "./functions/markAccountForStudyReenrollment.js";
 export * from "./functions/markAccountForStudyWithdrawal.js";
-export * from "./functions/processUserDeletions.js";
 // Temporarily disabled 2026-05-07 for cost-reduction freeze.
 // Companion to the onArchivedLiveHealthSampleUploaded disable: while uploads
 // are not being ingested, queue items would NOT_FOUND-retry-then-dead-letter

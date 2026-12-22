@@ -67,9 +67,9 @@ Each pipeline checks only the scopes it owns plus `*`. A nudge-only exclusion le
 
 ## Relation to withdrawal and deletion
 
-`markAccountForStudyWithdrawal` and `markAccountForDeletion` set `hasWithdrawnFromStudy` and `toBeDeleted` on the user document, and the export already skips those users. Both flags live on a document the participant can update, and re-enrollment clears the withdrawal flag again. Add an `exportExclusions` entry whenever the decision must hold regardless of what the participant does in the app.
+`markAccountForStudyWithdrawal` sets `hasWithdrawnFromStudy` on the user document. The export already skips those users, and users whose document has `toBeDeleted` set. Both flags live on a document the participant can update, and re-enrollment clears the withdrawal flag again. Add an `exportExclusions` entry whenever the decision must hold regardless of what the participant does in the app.
 
-The marker does not change app behaviour: nudges are still generated and sent, data is still uploaded. Use the existing deletion flow if data has to go.
+The marker does not change app behaviour: nudges are still generated and sent, data is still uploaded. It does not delete any data either.
 
 ## Adding an entry
 
