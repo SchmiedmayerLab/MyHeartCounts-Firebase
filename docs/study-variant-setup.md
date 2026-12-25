@@ -72,7 +72,7 @@ The two runtime accounts are hardcoded in [`helpers.ts`](../functions/src/functi
 
 These roles are derived from the code. Before go-live, compare them against `stanford` production with `gcloud projects get-iam-policy <stanford-project-id>`.
 
-The deployer key is long-lived. Keep it only in the GitHub `production` environment, and rotate it when someone with access to that environment leaves.
+The `stanford` deployer key is long-lived. Keep it only in the GitHub `production` environment, and rotate it when someone with access to that environment leaves. `imperial` has no key, see [CI/CD](#5-cicd).
 
 ## 3. Secrets
 
@@ -91,19 +91,20 @@ Create these in Secret Manager before the first deploy. Deploy fails if one is m
 
 ## 5. CI/CD
 
-The backend and study definitions repos use the GitHub environment `production` with one pair per variant:
+The backend and study definitions repos use the GitHub environment `production` with one set per variant:
 
 - var `FIREBASE_PROJECT_ID_PRODUCTION_<VARIANT>`
-- secret `GOOGLE_APPLICATION_CREDENTIALS_BASE64_PRODUCTION_<VARIANT>` (base64 of the deployer JSON key)
+- with a deployer key (`stanford`): secret `GOOGLE_APPLICATION_CREDENTIALS_BASE64_PRODUCTION_<VARIANT>` (base64 of the deployer JSON key)
+- without a key (`imperial`, whose org doesn't issue service account keys): vars `GCP_WORKLOAD_IDENTITY_PROVIDER_PRODUCTION_<VARIANT>` and `GCP_SERVICE_ACCOUNT_PRODUCTION_<VARIANT>`. CI impersonates `firebase-deployer` through [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) with short-lived credentials. The provider only accepts the `production` environment of these two repos.
 
-**Region-keyed today:** the existing pairs are `_US` (`stanford`) and `_UK` (`imperial`). Name new ones after the variant.
+**Region-keyed today:** the existing sets are `_US` (`stanford`) and `_UK` (`imperial`). Name new ones after the variant.
 
 ## Repo Specifics
 
 ### MyHeartCounts-Firebase
 
 - [`deployment.yml`](../.github/workflows/deployment.yml): expose the var in the `vars` job, then add a `deployfirebase-production-<variant>` job modeled on the UK job. Production deploys `stanford` first, then the other variants.
-- `imperial` needs no workflow change. Its job starts running once `FIREBASE_PROJECT_ID_PRODUCTION_UK` is set to something other than `TODO`.
+- `imperial` needs no workflow change. Its job starts running once `FIREBASE_PROJECT_ID_PRODUCTION_UK` is set to something other than `TODO`, and it needs both `GCP_*_PRODUCTION_UK` vars.
 - A GitHub release triggers the production deploy via [`update-versions-on-release.yml`](../.github/workflows/update-versions-on-release.yml).
 
 ### MyHeartCounts-StudyDefinitions
@@ -112,7 +113,7 @@ The backend and study definitions repos use the GitHub environment `production` 
 - The exporter builds one bundle per variant: `mhcStudyBundle.studybundle.tar.zst` for `stanford` and `mhcStudyBundle-<variant>.studybundle.tar.zst` for the others. Add the new variant to the loops in `.github/workflows/publish-study-definition.yml`.
 - Per-variant study resources are named `<Resource>~<variant>+<locale>.md`, e.g. `Consent~imperial+en-GB.md`. The locale selects among localizations of that variant's resource based on the device locale. Add consent, participant information, privacy notice and withdrawal documents for the new variant.
 - `.github/workflows/publish-study-definition.yml`: add the variant's var and secret, then copy the three US steps (auth, upload, verify) in `authenticate-and-publish-production`. The UK steps already exist but are disabled with `if: ${{ false }}`. **Region-keyed today:** until then, every bundle is uploaded to the `stanford` project.
-- Bundles are uploaded to `gs://<project>.firebasestorage.app/public/`. The upload runs `gsutil acl ch`, which fails on buckets with uniform bucket-level access.
+- Bundles are uploaded to `gs://<project>.firebasestorage.app/public/`. The upload sets a public-read object ACL, which fails on buckets with uniform bucket-level access.
 
 ### MyHeartCounts-iOS
 

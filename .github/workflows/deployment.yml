@@ -79,6 +79,8 @@ jobs:
       FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
       FIREBASE_PROJECT_ID_PRODUCTION_US: ${{ vars.FIREBASE_PROJECT_ID_PRODUCTION_US }}
       FIREBASE_PROJECT_ID_PRODUCTION_UK: ${{ vars.FIREBASE_PROJECT_ID_PRODUCTION_UK }}
+      GCP_WORKLOAD_IDENTITY_PROVIDER_PRODUCTION_UK: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER_PRODUCTION_UK }}
+      GCP_SERVICE_ACCOUNT_PRODUCTION_UK: ${{ vars.GCP_SERVICE_ACCOUNT_PRODUCTION_UK }}
     steps:
       - run: |
           echo "Injecting Environment Variables In Deployment Workflow"
@@ -191,16 +193,17 @@ jobs:
       && needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_UK != ''
       && needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_UK != 'TODO'
     needs: [deployfirebase-production-us, determineenvironment, vars]
-    uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy.yml@v0.5
+    uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy-workload-identity.yml@v0.5
     permissions:
       contents: read
+      id-token: write
     with:
       nodeVersion: '22'
       customcommand: "npm run prepare"
       environment: production
       arguments: '--project ${{ needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_UK }}'
-    secrets:
-      GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64_PRODUCTION_UK }}
+      workloadIdentityProvider: ${{ needs.vars.outputs.GCP_WORKLOAD_IDENTITY_PROVIDER_PRODUCTION_UK }}
+      serviceAccount: ${{ needs.vars.outputs.GCP_SERVICE_ACCOUNT_PRODUCTION_UK }}
 
   deploydatacollectionrules-production-us:
     name: Deploy Data Collection Bucket Rules (Production US)
@@ -220,12 +223,13 @@ jobs:
     name: Deploy Data Collection Bucket Rules (Production UK)
     if: needs.determineenvironment.outputs.environment == 'production' && needs.datacollectiontarget.outputs.configured_production_uk == 'true'
     needs: [buildandtest, datacollectiontarget, determineenvironment, vars]
-    uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy.yml@v0.5
+    uses: SchmiedmayerLab/.github/.github/workflows/firebase-deploy-workload-identity.yml@v0.5
     permissions:
       contents: read
+      id-token: write
     with:
       nodeVersion: '22'
       environment: production
       arguments: '--only storage --config firebase.datacollection.json --project ${{ needs.vars.outputs.FIREBASE_PROJECT_ID_PRODUCTION_UK }}'
-    secrets:
-      GOOGLE_APPLICATION_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_BASE64_PRODUCTION_UK }}
+      workloadIdentityProvider: ${{ needs.vars.outputs.GCP_WORKLOAD_IDENTITY_PROVIDER_PRODUCTION_UK }}
+      serviceAccount: ${{ needs.vars.outputs.GCP_SERVICE_ACCOUNT_PRODUCTION_UK }}
