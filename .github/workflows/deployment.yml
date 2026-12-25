@@ -31,7 +31,7 @@ on:
         default: development
 
 concurrency:
-  group: deployment
+  group: deployment-${{ inputs.environment || 'staging' }}
   cancel-in-progress: false
 
 permissions:

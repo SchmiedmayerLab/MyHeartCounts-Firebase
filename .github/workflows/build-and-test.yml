@@ -5,8 +5,10 @@
 
 name: Build and Test
 
+# Only runs of the same pull request cancel each other. When `deployment.yml` calls this workflow, `github.workflow` is
+# the caller's name, so grouping by ref would let deployments of `main` to two environments cancel each other's build.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 on:
