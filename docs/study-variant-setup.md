@@ -48,26 +48,23 @@ The two runtime accounts are hardcoded in [`helpers.ts`](../functions/src/functi
 **`cloudfunctionsserviceaccount@<project>.iam.gserviceaccount.com`**: scheduled jobs, Firestore triggers, deletions, nudges, feedback mail.
 
 - `roles/datastore.user`
-- `roles/storage.objectAdmin`
-- `roles/firebaseauth.admin`
-- `roles/firebasecloudmessaging.admin`
-- `roles/secretmanager.secretAccessor`
-- `roles/eventarc.eventReceiver`
-- `roles/run.invoker`
+- `roles/firebaseauth.viewer` (feedback mail looks up the participant's email address)
+- `roles/firebasecloudmessaging.admin` (sends nudges)
+- `roles/eventarc.eventReceiver` and `roles/run.invoker` (Firestore triggers)
+
+`firebase deploy` grants this account access to each secret its functions use, so it needs no project-wide `roles/secretmanager.secretAccessor`.
 
 **`limited-cloudfunction-sa@<project>.iam.gserviceaccount.com`**: callables, auth blocking functions, `getStudyDefinition`.
 
 - `roles/datastore.user`
-- `roles/firebaseauth.admin` (`updateUserInformation` edits the Auth profile)
+- `roles/firebaseauth.admin` (`beforeUserCreated` sets custom claims, `updateUserInformation` edits the Auth profile)
 
 **CI deployer** (any name, JSON key stored in GitHub): used by `firebase deploy` and by the study bundle upload.
 
-- `roles/firebase.admin`
+- `roles/firebase.admin` (also covers Cloud Run and the study bundle upload)
 - `roles/cloudfunctions.admin`
-- `roles/run.admin`
 - `roles/cloudscheduler.admin`
 - `roles/secretmanager.admin` (deploy grants the functions access to their secrets)
-- `roles/storage.objectAdmin`
 - `roles/iam.serviceAccountUser` on both runtime accounts
 
 These roles are derived from the code. Before go-live, compare them against `stanford` production with `gcloud projects get-iam-policy <stanford-project-id>`.
@@ -86,7 +83,7 @@ Create these in Secret Manager before the first deploy. Deploy fails if one is m
 - **`getStudyDefinition`** ([`index.ts:25`](../functions/src/index.ts#L25)): redirects to a fixed `stanford` bucket. The app does not use it. TODO: make the bucket configurable.
 - **Functions region**: none is set, so everything deploys to `us-central1`, and the app calls `us-central1`. If the variant's data must stay in-country, set a region with `setGlobalOptions` and pass the same region to `Functions.functions(region:)` in iOS.
 - **Nudges** ([`planNudges.ts`](../functions/src/functions/planNudges.ts), [`planPosttrialNudges.ts`](../functions/src/functions/planPosttrialNudges.ts)): only `en` and `es` (Latin American Spanish) are supported. A new language needs predefined nudges and prompt text. The hardcoded model names must also exist at the variant's LLM endpoint.
-- **`onArchivedLiveHealthSampleUploaded`, `processPendingHealthSampleDeletions`**: disabled in [`index.ts`](../functions/src/index.ts). If you re-enable them, the Storage trigger needs `roles/pubsub.publisher` for the Cloud Storage service agent.
+- **`onArchivedLiveHealthSampleUploaded`, `processPendingHealthSampleDeletions`**: disabled in [`index.ts`](../functions/src/index.ts). If you re-enable them, the Storage trigger needs `roles/pubsub.publisher` for the Cloud Storage service agent, and `cloudfunctionsserviceaccount` needs `roles/storage.objectUser` on the default bucket.
 
 ## 5. CI/CD
 
