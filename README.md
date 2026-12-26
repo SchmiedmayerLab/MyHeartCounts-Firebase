@@ -125,6 +125,8 @@ The iOS app uploads HealthKit and SensorKit data to a separate data collection b
 2. Map it as the `datacollection` storage target in [.firebaserc](.firebaserc) with `firebase target:apply storage datacollection <bucket> --project <project-id>`, and commit the updated `.firebaserc`. The deployment workflow then deploys its rules with every deployment to that project (staging on pushes to `main`, production on releases); otherwise use `npm run deploy:datacollection-rules -- --project <project-id>`.
 3. Set `DATA_COLLECTION_BUCKET` in `functions/.env.<project-id>`, so that account deletion also removes the participant's files from it.
 
+Firebase adds a download token (`firebaseStorageDownloadTokens` metadata) to every file a client uploads. Anyone with the token can download the file without signing in, regardless of the rules and public access prevention. [removeDownloadTokens.ts](functions/src/functions/removeDownloadTokens.ts) removes the tokens from this bucket every night, so a new file can have one for up to a day.
+
 ## Development
 
 This section contains developer information to kickstart local- and cloud development using the resources from this repository.
