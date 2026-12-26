@@ -3,11 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
 // SPDX-License-Identifier: MIT
 
-import {
-  type Transaction,
-  type BulkWriter,
-  type BulkWriterOptions,
-} from "firebase-admin/firestore";
+import { type Transaction } from "firebase-admin/firestore";
 import { type CollectionsService } from "./collections.js";
 
 export interface Document<Content> {
@@ -29,14 +25,6 @@ export interface DatabaseService {
       collectionsService: CollectionsService,
     ) => FirebaseFirestore.DocumentReference<T>,
   ): Promise<Document<T> | undefined>;
-
-  bulkWrite(
-    write: (
-      collectionsService: CollectionsService,
-      writer: BulkWriter,
-    ) => Promise<void>,
-    options?: BulkWriterOptions,
-  ): Promise<void>;
 
   runTransaction<T>(
     run: (

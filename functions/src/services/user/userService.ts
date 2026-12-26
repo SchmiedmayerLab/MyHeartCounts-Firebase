@@ -22,9 +22,7 @@ export interface UserService {
     userId: string,
     options: EnrollUserOptions,
   ): Promise<Document<User>>;
-  getAllPatients(): Promise<Array<Document<User>>>;
   getUser(userId: string): Promise<Document<User> | undefined>;
-  markAccountForDeletion(userId: string, markedAt: Date): Promise<void>;
   markAccountForStudyWithdrawal(
     userId: string,
     withdrawnAt: Date,
@@ -33,5 +31,4 @@ export interface UserService {
     userId: string,
     reenrolledAt: Date,
   ): Promise<void>;
-  deleteUser(userId: string): Promise<void>;
 }

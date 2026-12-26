@@ -3,12 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Stanford University and the project authors (see CONTRIBUTORS.md)
 // SPDX-License-Identifier: MIT
 
-import {
-  type BulkWriter,
-  type BulkWriterOptions,
-  type Transaction,
-  type Firestore,
-} from "firebase-admin/firestore";
+import { type Transaction, type Firestore } from "firebase-admin/firestore";
 import { Lazy } from "../../models/index.js";
 import { CollectionsService } from "./collections.js";
 import { type Document, type DatabaseService } from "./databaseService.js";
@@ -61,18 +56,6 @@ export class FirestoreService implements DatabaseService {
           content: data,
         }
       : undefined;
-  }
-
-  async bulkWrite(
-    write: (
-      collectionsService: CollectionsService,
-      writer: BulkWriter,
-    ) => Promise<void>,
-    options?: BulkWriterOptions,
-  ): Promise<void> {
-    const writer = this.firestore.bulkWriter(options);
-    await write(this.collectionsService.value, writer);
-    await writer.close();
   }
 
   async runTransaction<T>(

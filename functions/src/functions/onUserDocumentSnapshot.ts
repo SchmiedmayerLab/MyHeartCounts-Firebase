@@ -126,8 +126,7 @@ export const onUserDocumentSnapshot = onDocumentWritten(
   },
   async (event) => {
     const after = event.data?.after;
-    // Document deleted, no-op. The user doc and its subcollections are removed
-    // recursively by processUserDeletions, so a tombstone would be orphaned.
+    // Document deleted, no-op: a tombstone would be orphaned.
     if (after?.exists !== true) return;
 
     await captureUserDocumentSnapshot(

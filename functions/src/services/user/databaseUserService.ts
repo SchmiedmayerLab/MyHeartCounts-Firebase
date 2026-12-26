@@ -92,49 +92,9 @@ export class DatabaseUserService implements UserService {
 
   // Users
 
-  async getAllPatients(): Promise<Array<Document<User>>> {
-    return this.databaseService.getQuery<User>(
-      (collections) => collections.users,
-    );
-  }
-
   async getUser(userId: string): Promise<Document<User> | undefined> {
     return this.databaseService.getDocument<User>((collections) =>
       collections.users.doc(userId),
-    );
-  }
-
-  async markAccountForDeletion(userId: string, markedAt: Date): Promise<void> {
-    await this.databaseService.runTransaction(
-      async (collections, transaction) => {
-        // Get raw document without converter to check toBeDeleted field
-        const rawUserRef = collections.firestore
-          .collection("users")
-          .doc(userId);
-        const userDoc = await transaction.get(rawUserRef);
-        const userData = userDoc.data();
-
-        if (
-          userData &&
-          typeof userData === "object" &&
-          "toBeDeleted" in userData &&
-          userData.toBeDeleted
-        ) {
-          throw new https.HttpsError(
-            "already-exists",
-            "Account is already marked for deletion",
-          );
-        }
-
-        transaction.update(rawUserRef, {
-          toBeDeleted: true,
-          deletionRequest: {
-            requestedAt: dateConverter.encode(markedAt),
-            requestedBy: userId,
-            status: "pending",
-          },
-        });
-      },
     );
   }
 
@@ -250,15 +210,5 @@ export class DatabaseUserService implements UserService {
         });
       },
     );
-  }
-
-  async deleteUser(userId: string): Promise<void> {
-    await this.databaseService.bulkWrite(async (collections, writer) => {
-      await collections.firestore.recursiveDelete(
-        collections.users.doc(userId),
-        writer,
-      );
-      await this.auth.deleteUser(userId);
-    });
   }
 }

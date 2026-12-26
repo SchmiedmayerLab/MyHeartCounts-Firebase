@@ -89,11 +89,6 @@ export class MockAuth {
     };
   }
 
-  deleteUser(uid: string): void {
-    // Use property access with computed key instead of delete operator
-    this.collections[uid] = undefined;
-  }
-
   createUser(props: {
     email?: string;
     password?: string;
