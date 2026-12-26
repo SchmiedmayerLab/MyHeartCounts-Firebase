@@ -29,7 +29,10 @@ export const deleteUserStorageFiles = async (userId: string): Promise<void> => {
   try {
     await Promise.all(
       bucketNames.map(async (bucketName) => {
-        const [files] = await storage.bucket(bucketName).getFiles({ prefix });
+        // With object versioning, deleting only the live files would keep them as old versions.
+        const [files] = await storage
+          .bucket(bucketName)
+          .getFiles({ prefix, versions: true });
         await Promise.all(files.map((file) => file.delete()));
       }),
     );

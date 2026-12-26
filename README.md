@@ -124,6 +124,15 @@ The iOS app uploads HealthKit and SensorKit data to a separate data collection b
 1. Link the bucket to Firebase: Firebase console, Storage, import an existing Google Cloud Storage bucket.
 2. Map it as the `datacollection` storage target in [.firebaserc](.firebaserc) with `firebase target:apply storage datacollection <bucket> --project <project-id>`, and commit the updated `.firebaserc`. The deployment workflow then deploys its rules with every deployment to that project (staging on pushes to `main`, production on releases); otherwise use `npm run deploy:datacollection-rules -- --project <project-id>`.
 3. Set `DATA_COLLECTION_BUCKET` in `functions/.env.<project-id>`, so that account deletion also removes the participant's files from it.
+4. Protect the files against overwrites and accidental deletion. Deploy the functions first, so that account deletion also removes old versions:
+
+   ```sh
+   gcloud storage buckets update gs://<bucket> --versioning --lifecycle-file=storage.datacollection.lifecycle.json --soft-delete-duration=90d
+   ```
+
+An overwritten file stays available as an old version for 90 days ([storage.datacollection.lifecycle.json](storage.datacollection.lifecycle.json)), and every deleted file or version can be restored for another 90 days (soft delete). This also applies to account deletion: a participant's files disappear from the bucket right away, but are permanently erased only 90 days later. Don't set a retention policy on the bucket, since it would block account deletion.
+
+The rules allow `update` on purpose: the apps retry uploads under the same file name and expect the overwrite to succeed.
 
 ## Development
 

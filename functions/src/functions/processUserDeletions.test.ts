@@ -65,8 +65,12 @@ describe("function: processUserDeletions", () => {
       expect(storageStub.calledOnceWith("test-project.firebasestorage.app")).to
         .be.true;
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      expect(getFilesStub.calledOnceWith({ prefix: "users/testuser/" })).to.be
-        .true;
+      expect(
+        getFilesStub.calledOnceWith({
+          prefix: "users/testuser/",
+          versions: true,
+        }),
+      ).to.be.true;
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       expect(mockFiles[0].delete.calledOnce).to.be.true;
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
