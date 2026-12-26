@@ -1,0 +1,642 @@
+{
+  "schemaVersion": 0,
+  "bundles": "bundles.json",
+  "records": {
+    "record-heart-001": {
+      "system": "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+      "value": "v0:test-key:1:ptHr751zWyYfaR2WIvrP1TfnVEK4bInC__ibP_AYfVY"
+    },
+    "record-heart-002": {
+      "system": "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+      "value": "v0:test-key:1:Ce4AD2kT5yierXkx5QJNFu7d8qqaSSQOCKGFeYpu2M0"
+    },
+    "record-2": {
+      "system": "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+      "value": "v0:test-key:1:TE47APXmta6xbmGufkf8LBv8q3aPR4NDn9bltP7vEn4"
+    },
+    "another-record": {
+      "system": "https://study.example.org/fhir/NamingSystem/grove-source-record-v0/test-key/1",
+      "value": "v0:test-key:1:WssrtI7oYzcgG0mFxlitvSznCx4esKSDEbK-bOUQpTk"
+    }
+  },
+  "outputs": {
+    "multi-v1.primary": {
+      "bundle": "multi-v1",
+      "fullUrl": "urn:uuid:a9b76bbc-f523-5ef4-9919-813ec70553e5"
+    },
+    "multi-v1.secondary": {
+      "bundle": "multi-v1",
+      "fullUrl": "urn:uuid:96934596-b8b3-5623-b026-cb381d6beede"
+    },
+    "multi-v2.primary": {
+      "bundle": "multi-v2",
+      "fullUrl": "urn:uuid:a9b76bbc-f523-5ef4-9919-813ec70553e5"
+    },
+    "multi-v3.primary": {
+      "bundle": "multi-v3",
+      "fullUrl": "urn:uuid:a9b76bbc-f523-5ef4-9919-813ec70553e5"
+    },
+    "multi-v3.secondary": {
+      "bundle": "multi-v3",
+      "fullUrl": "urn:uuid:96934596-b8b3-5623-b026-cb381d6beede"
+    },
+    "target.primary": {
+      "bundle": "target",
+      "fullUrl": "urn:uuid:a0b3b2a7-a112-5a26-9090-e0b1ee94dcab"
+    },
+    "changed-source-record.primary": {
+      "bundle": "changed-source-record",
+      "fullUrl": "urn:uuid:a9b76bbc-f523-5ef4-9919-813ec70553e5"
+    }
+  },
+  "policy": {
+    "scope": "One verified participant and source repository. A record alias names the complete source-record Identifier, system and value, of a conversion or retraction Provenance source entity. Both retraction Bundles retract record-heart-001 and record-heart-002; no version of record-heart-002 arrives here.",
+    "addressing": "A retraction addresses its whole source record: every output of every accepted record version whose conversion Provenance source entity is that complete source-record Identifier, whether the version is accepted before or after the retraction. Its targets are informative, a typed output target and a source-record target alike. A retraction that addresses no accepted record version yet is still accepted and applies to later versions.",
+    "selection": "An addressed output never becomes current, and a record is never un-retracted, while every accepted record version and output version stays in history. Outputs of every other source record are unaffected.",
+    "binding": "A retraction binds no output to its record, whatever its targets name. The first accepted active record version still binds each of its outputs; a later version that claims a bound output under another record is rejected as source-output-record-conflict, and a rejected record is never addressed.",
+    "authorization": "Every output version is authorized for purpose-a, so visibility follows current selection and a grant never overrides an accepted retraction. Purpose-b has no grants, and replay creates no new access."
+  },
+  "authorizedOutputs": {
+    "purpose-a": [
+      "changed-source-record.primary",
+      "multi-v1.primary",
+      "multi-v1.secondary",
+      "multi-v2.primary",
+      "multi-v3.primary",
+      "multi-v3.secondary",
+      "target.primary"
+    ],
+    "purpose-b": []
+  },
+  "sequences": [
+    {
+      "id": "source-record-target-retraction-after-its-record",
+      "steps": [
+        {
+          "bundle": "multi-v1",
+          "expect": {
+            "history": [
+              "multi-v1"
+            ],
+            "versions": [
+              "multi-v1.primary",
+              "multi-v1.secondary"
+            ],
+            "current": [
+              "multi-v1.primary",
+              "multi-v1.secondary"
+            ],
+            "retractedRecords": [],
+            "visible": [
+              "multi-v1.primary",
+              "multi-v1.secondary"
+            ],
+            "newlyVisible": [
+              "multi-v1.primary",
+              "multi-v1.secondary"
+            ],
+            "disposition": "accepted",
+            "receiptBundle": "multi-v1",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "source-record-target-retraction",
+          "expect": {
+            "history": [
+              "multi-v1",
+              "source-record-target-retraction"
+            ],
+            "versions": [
+              "multi-v1.primary",
+              "multi-v1.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "source-record-target-retraction",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "multi-v1",
+          "expect": {
+            "history": [
+              "multi-v1",
+              "source-record-target-retraction"
+            ],
+            "versions": [
+              "multi-v1.primary",
+              "multi-v1.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "replayed",
+            "receiptBundle": "multi-v1",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "source-record-target-retraction",
+          "expect": {
+            "history": [
+              "multi-v1",
+              "source-record-target-retraction"
+            ],
+            "versions": [
+              "multi-v1.primary",
+              "multi-v1.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "replayed",
+            "receiptBundle": "source-record-target-retraction",
+            "reason": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "source-record-target-retraction-before-any-version",
+      "steps": [
+        {
+          "bundle": "source-record-target-retraction",
+          "expect": {
+            "history": [
+              "source-record-target-retraction"
+            ],
+            "versions": [],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "source-record-target-retraction",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "multi-v1",
+          "expect": {
+            "history": [
+              "source-record-target-retraction",
+              "multi-v1"
+            ],
+            "versions": [
+              "multi-v1.primary",
+              "multi-v1.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "multi-v1",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "multi-v3",
+          "expect": {
+            "history": [
+              "source-record-target-retraction",
+              "multi-v1",
+              "multi-v3"
+            ],
+            "versions": [
+              "multi-v1.primary",
+              "multi-v1.secondary",
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "multi-v3",
+            "reason": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "source-record-target-retraction-leaves-other-records-current",
+      "steps": [
+        {
+          "bundle": "target",
+          "expect": {
+            "history": [
+              "target"
+            ],
+            "versions": [
+              "target.primary"
+            ],
+            "current": [
+              "target.primary"
+            ],
+            "retractedRecords": [],
+            "visible": [
+              "target.primary"
+            ],
+            "newlyVisible": [
+              "target.primary"
+            ],
+            "disposition": "accepted",
+            "receiptBundle": "target",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "source-record-target-retraction",
+          "expect": {
+            "history": [
+              "target",
+              "source-record-target-retraction"
+            ],
+            "versions": [
+              "target.primary"
+            ],
+            "current": [
+              "target.primary"
+            ],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [
+              "target.primary"
+            ],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "source-record-target-retraction",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "multi-v2",
+          "expect": {
+            "history": [
+              "target",
+              "source-record-target-retraction",
+              "multi-v2"
+            ],
+            "versions": [
+              "multi-v2.primary",
+              "target.primary"
+            ],
+            "current": [
+              "target.primary"
+            ],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [
+              "target.primary"
+            ],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "multi-v2",
+            "reason": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "source-record-target-retraction-binds-no-output",
+      "steps": [
+        {
+          "bundle": "source-record-target-retraction",
+          "expect": {
+            "history": [
+              "source-record-target-retraction"
+            ],
+            "versions": [],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "source-record-target-retraction",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "changed-source-record",
+          "expect": {
+            "history": [
+              "source-record-target-retraction",
+              "changed-source-record"
+            ],
+            "versions": [
+              "changed-source-record.primary"
+            ],
+            "current": [
+              "changed-source-record.primary"
+            ],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [
+              "changed-source-record.primary"
+            ],
+            "newlyVisible": [
+              "changed-source-record.primary"
+            ],
+            "disposition": "accepted",
+            "receiptBundle": "changed-source-record",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "multi-v2",
+          "expect": {
+            "history": [
+              "source-record-target-retraction",
+              "changed-source-record"
+            ],
+            "versions": [
+              "changed-source-record.primary"
+            ],
+            "current": [
+              "changed-source-record.primary"
+            ],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [
+              "changed-source-record.primary"
+            ],
+            "newlyVisible": [],
+            "disposition": "rejected",
+            "receiptBundle": null,
+            "reason": "source-output-record-conflict"
+          }
+        },
+        {
+          "bundle": "source-record-target-retraction",
+          "expect": {
+            "history": [
+              "source-record-target-retraction",
+              "changed-source-record"
+            ],
+            "versions": [
+              "changed-source-record.primary"
+            ],
+            "current": [
+              "changed-source-record.primary"
+            ],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [
+              "changed-source-record.primary"
+            ],
+            "newlyVisible": [],
+            "disposition": "replayed",
+            "receiptBundle": "source-record-target-retraction",
+            "reason": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "typed-retraction-suppresses-whole-record",
+      "steps": [
+        {
+          "bundle": "multi-v3",
+          "expect": {
+            "history": [
+              "multi-v3"
+            ],
+            "versions": [
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "current": [
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "retractedRecords": [],
+            "visible": [
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "newlyVisible": [
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "disposition": "accepted",
+            "receiptBundle": "multi-v3",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "multi-v3",
+              "retraction"
+            ],
+            "versions": [
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "retraction",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "multi-v1",
+          "expect": {
+            "history": [
+              "multi-v3",
+              "retraction",
+              "multi-v1"
+            ],
+            "versions": [
+              "multi-v1.primary",
+              "multi-v1.secondary",
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "multi-v1",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "multi-v3",
+              "retraction",
+              "multi-v1"
+            ],
+            "versions": [
+              "multi-v1.primary",
+              "multi-v1.secondary",
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "replayed",
+            "receiptBundle": "retraction",
+            "reason": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "typed-retraction-suppresses-whole-record-before-its-version",
+      "steps": [
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "retraction"
+            ],
+            "versions": [],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "retraction",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "multi-v3",
+          "expect": {
+            "history": [
+              "retraction",
+              "multi-v3"
+            ],
+            "versions": [
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "accepted",
+            "receiptBundle": "multi-v3",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "multi-v3",
+          "expect": {
+            "history": [
+              "retraction",
+              "multi-v3"
+            ],
+            "versions": [
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "replayed",
+            "receiptBundle": "multi-v3",
+            "reason": null
+          }
+        },
+        {
+          "bundle": "retraction",
+          "expect": {
+            "history": [
+              "retraction",
+              "multi-v3"
+            ],
+            "versions": [
+              "multi-v3.primary",
+              "multi-v3.secondary"
+            ],
+            "current": [],
+            "retractedRecords": [
+              "record-heart-001",
+              "record-heart-002"
+            ],
+            "visible": [],
+            "newlyVisible": [],
+            "disposition": "replayed",
+            "receiptBundle": "retraction",
+            "reason": null
+          }
+        }
+      ]
+    }
+  ],
+  "replayWholeSequence": {
+    "repeat": 1,
+    "restartBeforeReplay": true,
+    "preserveFinalState": true,
+    "newlyVisible": []
+  }
+}
